@@ -10,6 +10,7 @@ interface ClientState {
   cursor: number;
   ready: boolean;
   pending: Map<number, BallMessage>;
+  alive: boolean;
 }
 const clients = new Map<string, Set<ClientState>>();
 const MAX_BUFFERED_BYTES = 1_048_576;
@@ -89,6 +90,20 @@ async function replayThenStream(client: ClientState): Promise<void> {
 
 export function attachWebSocketHub(server: Server): WebSocketServer {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 });
+  const heartbeat = setInterval(() => {
+    for (const room of clients.values()) {
+      for (const client of room) {
+        if (!client.alive) {
+          client.socket.terminate();
+          continue;
+        }
+        client.alive = false;
+        if (client.socket.readyState === WebSocket.OPEN) client.socket.ping();
+      }
+    }
+  }, 30_000);
+  heartbeat.unref();
+  wss.on('close', () => clearInterval(heartbeat));
   server.on('upgrade', (request, socket, head) => {
     let url: URL;
     try { url = new URL(request.url ?? '/', 'http://localhost'); }
@@ -114,7 +129,8 @@ export function attachWebSocketHub(server: Server): WebSocketServer {
       void (async () => {
         const match = await prisma.match.findUnique({ where: { id: matchId }, select: { id: true } });
         if (!match) { ws.close(1008, 'Unknown match'); return; }
-        const client: ClientState = { socket: ws, matchId, cursor: since, ready: false, pending: new Map() };
+        const client: ClientState = { socket: ws, matchId, cursor: since, ready: false, pending: new Map(), alive: true };
+        ws.on('pong', () => { client.alive = true; });
         const room = clients.get(matchId) ?? new Set<ClientState>();
         room.add(client);
         clients.set(matchId, room);

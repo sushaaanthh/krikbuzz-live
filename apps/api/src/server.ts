@@ -6,6 +6,7 @@ import { attachWebSocketHub } from './realtime/websocket';
 import { startBallSimulator, stopBallSimulator } from './services/ball-simulator';
 
 let server: Server | undefined;
+let webSocketHub: ReturnType<typeof attachWebSocketHub> | undefined;
 let isShuttingDown = false;
 
 async function startServer(): Promise<void> {
@@ -21,7 +22,7 @@ async function startServer(): Promise<void> {
   server = app.listen(env.PORT, () => {
     console.log(`[api] Krikbuzz Live API listening on http://localhost:${env.PORT}`);
   });
-  attachWebSocketHub(server);
+  webSocketHub = attachWebSocketHub(server);
 
   try {
     await startBallSimulator();
@@ -36,6 +37,14 @@ async function shutdown(signal: string): Promise<void> {
   console.log(`[api] Received ${signal}, shutting down gracefully...`);
   stopBallSimulator();
   try {
+    if (webSocketHub) {
+      const hub = webSocketHub;
+      for (const client of hub.clients) client.close(1001, 'Server shutting down');
+      await new Promise<void>((resolve) => setTimeout(resolve, 250));
+      for (const client of hub.clients) client.terminate();
+      await new Promise<void>((resolve) => hub.close(() => resolve()));
+      webSocketHub = undefined;
+    }
     if (server) {
       await new Promise<void>((resolve, reject) => {
         server?.close((err) => (err ? reject(err) : resolve()));
