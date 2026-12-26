@@ -30,8 +30,8 @@ function parseEnv(rawEnv: NodeJS.ProcessEnv): Env {
   if (!result.success) {
     const formattedIssues = result.error.issues
       .map((issue) => `  - ${issue.path.join('.') || 'env'}: ${issue.message}`)
-      .join('\\n');
-    throw new Error(`Invalid environment configuration:\\n${formattedIssues}`);
+      .join('\n');
+    throw new Error(`Invalid environment configuration:\n${formattedIssues}`);
   }
   return result.data;
 }

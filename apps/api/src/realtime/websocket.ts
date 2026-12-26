@@ -76,8 +76,10 @@ export function attachWebSocketHub(server: Server): WebSocketServer {
     try { url = new URL(request.url ?? '/', 'http://localhost'); }
     catch { socket.destroy(); return; }
     if (url.pathname !== '/ws') { socket.destroy(); return; }
-    const origin = request.headers.origin;
-    const allowedOrigins = new Set(env.CORS_ORIGIN.split(',').map((value) => value.trim()));
+    const origin = request.headers.origin?.replace(/\/$/, '');
+    const allowedOrigins = new Set(
+      env.CORS_ORIGIN.split(',').map((value) => value.trim().replace(/\/$/, '')),
+    );
     if (origin && !allowedOrigins.has(origin)) {
       socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
       socket.destroy();
