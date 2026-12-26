@@ -71,3 +71,14 @@ Chat moderation fails closed when Gemini is unavailable. Ask the Match uses Gemi
 
 ## Scaling
 WebSocket fan-out, rate limiting and simulator coordination are single-process. Slow WebSocket consumers are disconnected at a bounded send-buffer threshold and can replay from their last sequence. Heartbeats remove dead connections, and shutdown closes upgraded sockets cleanly. Add Redis pub/sub, a shared rate limiter and simulator leader election before horizontal scaling. Redis pub/sub, a shared rate limiter and simulator leader election are required before horizontal scaling.
+
+
+## Test accounts
+There are no hard-coded demo passwords in the repository. Create a fan account through the Sign up flow. New accounts are always assigned the `fan` role. To test admin-only delivery simulation, promote a trusted test account through the Supabase SQL editor using the admin procedure in [ARCHITECTURE.md](./ARCHITECTURE.md).
+
+## AI usage log
+- **Ball commentary:** Gemini generates one short line from the persisted delivery fields only. The ball is stored and broadcast before the AI request runs.
+- **Chat moderation:** Gemini classifies each submitted message. The API fails closed if moderation is unavailable and returns HTTP 422 for blocked messages.
+- **Ask the Match:** Gemini classifies the question into a supported intent; scores and player totals are calculated from PostgreSQL records by application code. The model does not generate numerical match answers.
+- **Model:** `gemini-3.5-flash-lite` by default, configurable with `GEMINI_MODEL`.
+- **Secrets:** `GEMINI_API_KEY` is server-side only and must never be placed in `web/config.js` or committed to Git.
