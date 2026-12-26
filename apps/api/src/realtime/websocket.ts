@@ -12,11 +12,24 @@ interface ClientState {
   pending: Map<number, BallMessage>;
 }
 const clients = new Map<string, Set<ClientState>>();
+const MAX_BUFFERED_BYTES = 1_048_576;
+const MAX_PENDING_BALLS = 5_000;
 
-function sendBall(client: ClientState, message: BallMessage): void {
-  if (client.socket.readyState !== WebSocket.OPEN || message.seq <= client.cursor) return;
-  client.socket.send(JSON.stringify(message));
+function sendPayload(client: ClientState, payload: string): boolean {
+  if (client.socket.readyState !== WebSocket.OPEN) return false;
+  if (client.socket.bufferedAmount > MAX_BUFFERED_BYTES) {
+    client.socket.close(1013, 'Client is too slow; reconnect to replay missed deliveries.');
+    return false;
+  }
+  client.socket.send(payload);
+  return true;
+}
+
+function sendBall(client: ClientState, message: BallMessage): boolean {
+  if (message.seq <= client.cursor) return true;
+  if (!sendPayload(client, JSON.stringify(message))) return false;
   client.cursor = message.seq;
+  return true;
 }
 
 export function broadcastBall(matchId: string, ball: Record<string, unknown> & { seq: number }): void {
@@ -25,7 +38,13 @@ export function broadcastBall(matchId: string, ball: Record<string, unknown> & {
   const message: BallMessage = { type: 'ball', seq: ball.seq, ball };
   for (const client of room) {
     if (client.ready) sendBall(client, message);
-    else if (ball.seq > client.cursor) client.pending.set(ball.seq, message);
+    else if (ball.seq > client.cursor) {
+      if (client.pending.size >= MAX_PENDING_BALLS) {
+        client.socket.close(1013, 'Replay backlog exceeded; reconnect to replay missed deliveries.');
+        continue;
+      }
+      client.pending.set(ball.seq, message);
+    }
   }
 }
 
@@ -33,18 +52,14 @@ export function broadcastCommentary(matchId: string, seq: number, commentary: st
   const room = clients.get(matchId);
   if (!room) return;
   const payload = JSON.stringify({ type: 'commentary', seq, commentary });
-  for (const client of room) {
-    if (client.socket.readyState === WebSocket.OPEN) client.socket.send(payload);
-  }
+  for (const client of room) sendPayload(client, payload);
 }
 
 export function broadcastChat(matchId: string, chat: Record<string, unknown>): void {
   const room = clients.get(matchId);
   if (!room) return;
   const payload = JSON.stringify({ type: 'chat', chat });
-  for (const client of room) {
-    if (client.socket.readyState === WebSocket.OPEN) client.socket.send(payload);
-  }
+  for (const client of room) sendPayload(client, payload);
 }
 
 async function replayThenStream(client: ClientState): Promise<void> {
@@ -56,7 +71,8 @@ async function replayThenStream(client: ClientState): Promise<void> {
       take: 1000,
     });
     for (const ball of batch) {
-      sendBall(client, { type: 'ball', seq: ball.seq, ball: ball as unknown as Record<string, unknown> });
+      const sent = sendBall(client, { type: 'ball', seq: ball.seq, ball: ball as unknown as Record<string, unknown> });
+      if (!sent) return;
       cursor = ball.seq;
     }
     if (batch.length < 1000) break;
@@ -66,7 +82,9 @@ async function replayThenStream(client: ClientState): Promise<void> {
   client.ready = true;
   const pending = [...client.pending.values()].sort((a, b) => a.seq - b.seq);
   client.pending.clear();
-  for (const message of pending) sendBall(client, message);
+  for (const message of pending) {
+    if (!sendBall(client, message)) break;
+  }
 }
 
 export function attachWebSocketHub(server: Server): WebSocketServer {
