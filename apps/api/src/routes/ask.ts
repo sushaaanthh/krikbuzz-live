@@ -61,7 +61,6 @@ askRouter.post('/:id/ask', async (req, res) => {
       answer = top ? `${top[0]} is the top scorer with ${top[1]} run(s) in the recorded innings.` : 'No batting data is available yet.';
       break;
     }
-    case 'unsupported': break;
   }
   res.json({ answer });
 });

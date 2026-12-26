@@ -42,7 +42,7 @@
     if (ball.seq <= state.seq) return;
     state.seq = ball.seq;
     const row = document.createElement('div');
-    row.className = 'ball-item';
+    row.className = 'ball-item'; row.dataset.seq = String(ball.seq);
     const result = ballResult(ball);
     const boundary = ball.batterRuns === 4 || ball.batterRuns === 6;
     row.innerHTML = '<div class="ball-over">' + escapeHtml(ball.overNumber + '.' + ball.ballNumber) + '</div><div class="ball-copy"><strong>' + escapeHtml(ball.bowler) + ' to ' + escapeHtml(ball.batsman) + '</strong><p>' + escapeHtml(ball.commentary || (ball.isWicket ? 'Wicket! ' + (ball.wicketType || '') : (ball.totalRuns + ' run(s) from the delivery'))) + '</p></div><div class="ball-result ' + (ball.isWicket ? 'wicket' : boundary ? 'boundary' : '') + '">' + escapeHtml(result) + '</div>';
@@ -92,7 +92,7 @@
       let message; try { message = JSON.parse(event.data); } catch { return; }
       if (message.type === 'ball') renderBall(message.ball);
       if (message.type === 'commentary') {
-        const item = [...$('ballFeed').children].find((el) => el.querySelector('.ball-over')?.textContent === (message.ballOver || ''));
+        const item = [...$('ballFeed').children].find((el) => el.dataset.seq === String(message.seq));
         if (item) item.querySelector('.ball-copy p').textContent = message.commentary;
       }
       if (message.type === 'chat') appendChat(message.chat);
@@ -107,7 +107,7 @@
   function appendChat(message) {
     const container = $('chatMessages');
     const empty = container.querySelector('.empty-mini'); if (empty) empty.remove();
-    const row = document.createElement('div'); row.className = 'chat-message';
+    if (message.id && [...container.children].some((el) => el.dataset.messageId === String(message.id))) return;\n    const row = document.createElement('div'); row.className = 'chat-message'; row.dataset.messageId = message.id || '';
     row.innerHTML = '<strong>' + escapeHtml(message.user?.name || 'Fan') + '</strong><span>' + escapeHtml(message.text) + '</span><time>' + new Date(message.createdAt || Date.now()).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) + '</time>';
     container.append(row); container.scrollTop = container.scrollHeight;
     while (container.children.length > 60) container.firstElementChild.remove();

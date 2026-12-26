@@ -1,6 +1,6 @@
 import type { Server } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
-import { prisma } from '../db/prisma';
+import { prisma } from '../db/prisma';\nimport { env } from '../config/env';
 
 interface BallMessage { type: 'ball'; seq: number; ball: Record<string, unknown> }
 interface ClientState {
@@ -74,7 +74,7 @@ export function attachWebSocketHub(server: Server): WebSocketServer {
     let url: URL;
     try { url = new URL(request.url ?? '/', 'http://localhost'); }
     catch { socket.destroy(); return; }
-    if (url.pathname !== '/ws') { socket.destroy(); return; }
+    if (url.pathname !== '/ws') { socket.destroy(); return; }\n    const origin = request.headers.origin;\n    const allowedOrigins = new Set(env.CORS_ORIGIN.split(',').map((value) => value.trim()));\n    if (origin && !allowedOrigins.has(origin)) { socket.write('HTTP/1.1 403 Forbidden\\r\\n\\r\\n'); socket.destroy(); return; }
     const matchId = url.searchParams.get('matchId');
     const since = Number(url.searchParams.get('since') ?? '0');
     if (!matchId || !Number.isSafeInteger(since) || since < 0) {
