@@ -5,7 +5,8 @@ A real-time cricket match centre with live scores, AI commentary, over predictio
 ## Project structure
 - `apps/api` — Express 5, TypeScript, Prisma and WebSocket API.
 - `prisma` — PostgreSQL schema, migration and seed.
-- `web` — responsive static web application, deployable as a Vercel static project.
+- `web` — responsive static web application.
+- `Dockerfile` / `render.yaml` — long-running API deployment blueprint.
 
 ## Implemented
 - [x] Supabase PostgreSQL schema and seeded `demo` match
@@ -17,13 +18,14 @@ A real-time cricket match centre with live scores, AI commentary, over predictio
 - [x] Ask the Match with AI intent classification and database-grounded answers
 - [x] Non-blocking AI commentary generation
 - [x] Responsive web match centre with auth, scorecard, commentary, predictions, leaderboard, chat and Ask the Match
-- [x] Prediction scoring unit tests and GitHub Actions CI workflow
-- [ ] Production API deployment, Redis multi-instance support and end-to-end tests
+- [x] Prediction scoring unit tests and GitHub Actions CI
+- [x] Docker image and Render blueprint for the long-running WebSocket API
+- [ ] Production API provisioning, Redis multi-instance support and end-to-end tests
 
 ## Environment
 Copy `.env.example` to `.env`. Configure `DATABASE_URL`, `DIRECT_URL`, a random `JWT_SECRET` (at least 32 characters), `CORS_ORIGIN` and `GEMINI_API_KEY`. Never commit `.env`.
 
-For the frontend, edit `web/config.js` or use the Settings control to set the public API URL. Never put database credentials, JWT secrets or Gemini keys in frontend configuration.
+For the frontend, use the Settings control or `web/config.js` to set the public API URL. Never put database credentials, JWT secrets or Gemini keys in frontend configuration.
 
 ## Local development
 ```bash
@@ -35,6 +37,17 @@ npm run dev:api
 ```
 Serve the frontend with `npx serve web`, then set its API URL to `http://localhost:4000`.
 
+## Deploy
+The static frontend is deployed from the `web/` directory on Vercel. The API uses a persistent WebSocket server and should run as a long-lived Node/Docker service, not as a Vercel serverless function.
+
+To provision the API, create a Render Blueprint from `render.yaml`. Set:
+- `DATABASE_URL`: Supabase runtime/pooler URL.
+- `DIRECT_URL`: Supabase direct connection URL for migrations.
+- `CORS_ORIGIN`: the exact Vercel main-branch frontend origin (and local origin only during development).
+- `GEMINI_API_KEY`: a server-side Gemini key.
+
+Render's free web service can sleep when idle, so use an always-on plan for reliable live match delivery and WebSocket availability. The API container runs the idempotent Prisma migration and seed before starting the server.
+
 ## API contract
 - `GET /api/health` and `GET /api/health/ready`
 - `POST /api/auth/signup`, `POST /api/auth/login`, `GET /api/auth/me`
@@ -43,6 +56,13 @@ Serve the frontend with `npx serve web`, then set its API URL to `http://localho
 - `POST /api/matches/:id/chat`, `GET /api/matches/:id/chat`, `POST /api/matches/:id/ask`
 - `POST /api/matches/:id/simulate` (admin only)
 - WebSocket `/ws?matchId=<id>&since=<seq>`
+
+## Admin setup
+Signup creates fan accounts only. Promote a trusted account only after signup, using the Supabase SQL editor:
+```sql
+UPDATE public.users SET role = 'admin' WHERE email = 'trusted-admin@example.com';
+```
+Never expose admin promotion through a public endpoint.
 
 ## AI safety
 Chat moderation fails closed when Gemini is unavailable. Ask the Match uses Gemini only to classify the question; numerical facts are calculated from stored deliveries. Commentary runs asynchronously after the ball is persisted and broadcast.
