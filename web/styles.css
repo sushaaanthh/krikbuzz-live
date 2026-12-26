@@ -2046,3 +2046,13 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible { 
 @keyframes intro-brand { 0%,100%{opacity:.55} 25%,75%{opacity:1} }
 @keyframes intro-reveal { to{opacity:0;transform:scale(1.12);visibility:hidden} }
 @media (prefers-reduced-motion:reduce) { .intro-bat,.intro-ball,.intro-impact,.intro-progress i,.intro-wordmark { animation-duration:.01ms!important; } .intro-exit { animation-duration:.2s; } }
+
+/* PRODUCT PRESENTATION CLEANUP */
+.setup-banner,.connection,#settingsBtn,#footerSettingsBtn,#apiFootnote { display:none!important; }
+.site-footer { justify-content:space-between; }
+.match-intro { opacity:1; visibility:visible; }
+.intro-arena { transform:translateY(-1vh); }
+.intro-ball { background:radial-gradient(circle at 28% 24%,#fff 0 5%,#d5d5d5 13%,#777 33%,#292929 62%,#080808 82%); }
+.intro-ball:before,.intro-ball:after { height:3px; background:linear-gradient(90deg,transparent,#f4f4f4 18% 82%,transparent); box-shadow:0 0 5px rgba(255,255,255,.5); }
+.intro-ball i { border:2px dashed rgba(255,255,255,.7); }
+@media (max-width:720px) { .intro-bat { width:130px; } .intro-ball { width:58px;height:58px; } .intro-caption { font-size:8px; } }
