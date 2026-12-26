@@ -107,7 +107,8 @@
   function appendChat(message) {
     const container = $('chatMessages');
     const empty = container.querySelector('.empty-mini'); if (empty) empty.remove();
-    if (message.id && [...container.children].some((el) => el.dataset.messageId === String(message.id))) return;\n    const row = document.createElement('div'); row.className = 'chat-message'; row.dataset.messageId = message.id || '';
+    if (message.id && [...container.children].some((el) => el.dataset.messageId === String(message.id))) return;
+    const row = document.createElement('div'); row.className = 'chat-message'; row.dataset.messageId = message.id || '';
     row.innerHTML = '<strong>' + escapeHtml(message.user?.name || 'Fan') + '</strong><span>' + escapeHtml(message.text) + '</span><time>' + new Date(message.createdAt || Date.now()).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) + '</time>';
     container.append(row); container.scrollTop = container.scrollHeight;
     while (container.children.length > 60) container.firstElementChild.remove();
