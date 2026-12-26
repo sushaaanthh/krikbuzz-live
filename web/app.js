@@ -1,18 +1,9 @@
 (() => {
   const $ = (id) => document.getElementById(id);
 
-  function resolveInitialApiUrl() {
-    const queryApi = new URLSearchParams(window.location.search).get('api');
-    if (queryApi && /^https?:\/\//i.test(queryApi.trim())) {
-      const clean = queryApi.trim().replace(/\/$/, '');
-      localStorage.setItem('krikbuzz_api', clean);
-      return clean;
-    }
+  function resolveApiBaseUrl() {
     const configured = (window.KRIKBUZZ_CONFIG?.apiBaseUrl || '').trim().replace(/\/$/, '');
     if (configured) return configured;
-
-    const stored = (localStorage.getItem('krikbuzz_api') || '').trim().replace(/\/$/, '');
-    if (stored) return stored;
 
     const isLocalHost =
       window.location.hostname === 'localhost' ||
@@ -33,7 +24,7 @@
   }
 
   const state = {
-    api: resolveInitialApiUrl(),
+    api: resolveApiBaseUrl(),
     token: localStorage.getItem('krikbuzz_token') || '',
     user: readStoredUser(),
     matchId: 'demo',
@@ -46,6 +37,7 @@
     lockedPicks: [],
     ws: null,
     retryTimer: null,
+    retryDelayMs: 4000,
     match: null,
   };
 
@@ -59,23 +51,24 @@
     }[char]));
 
   let toastTimer;
-  const toast = (message) => {
+  function toast(message) {
     const el = $('toast');
+    if (!el) return;
     el.textContent = message;
     el.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
-  };
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => el.classList.remove('show'), 2800);
+  }
 
   async function api(path, options = {}) {
     if (!state.api) {
-      throw new Error('API base URL is not configured.');
+      throw new Error('Live match service is temporarily unavailable.');
     }
     const response = await fetch(state.api + path, {
       ...options,
       headers: {
         'Content-Type': 'application/json',
-        ...(state.token ? { Authorization: 'Bearer ' + state.token } : {}),
+        ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}),
         ...(options.headers || {}),
       },
     });
@@ -85,28 +78,31 @@
         data.error?.message ||
           data.message ||
           (typeof data.error === 'string' ? data.error : '') ||
-          `Request failed (${response.status})`,
+          `Unable to complete request (${response.status}).`,
       );
     }
     return data;
   }
 
   function setConnection(online, label) {
-    $('connection').classList.toggle('offline', !online);
-    $('connection').querySelector('span').textContent = label;
-    $('apiFootnote').textContent = state.api || 'API endpoint not configured';
+    const badge = $('connection');
+    if (!badge) return;
+    badge.classList.toggle('offline', !online);
+    const labelNode = badge.querySelector('span');
+    if (labelNode) labelNode.textContent = label;
   }
 
-  function showSetupBanner(show, title, text) {
-    const banner = $('setupBanner');
-    banner.classList.toggle('hidden', !show);
-    if (title) $('setupBannerTitle').textContent = title;
-    if (text) $('setupBannerText').textContent = text;
+  function showFeedNotice(show, title, text) {
+    const notice = $('feedNotice');
+    if (!notice) return;
+    notice.classList.toggle('hidden', !show);
+    if (title) $('feedNoticeTitle').textContent = title;
+    if (text) $('feedNoticeText').textContent = text;
   }
 
   function updateSimulateVisibility() {
     const canSimulate = state.user?.role === 'admin' && state.matchId === 'demo';
-    $('simulateBtn').classList.toggle('hidden', !canSimulate);
+    $('simulateBtn')?.classList.toggle('hidden', !canSimulate);
   }
 
   function setUser(user, token) {
@@ -124,10 +120,10 @@
       ? `${firstName}${user.role === 'admin' ? ' (Admin)' : ''} · Sign out`
       : 'Sign in';
     $('submitPrediction').disabled = !user || !state.selectedBucket;
-    $('chatInput').placeholder = user ? 'Share your call on this over…' : 'Sign in to join the chat…';
+    $('chatInput').placeholder = user ? 'Share your take on the match…' : 'Sign in to join the conversation…';
     $('predictionFeedback').textContent = user
-      ? 'Select a run range and lock your call.'
-      : 'Sign in to lock your prediction before the over begins.';
+      ? 'Select a run range and lock your prediction.'
+      : 'Sign in to lock your prediction before the over starts.';
     updateSimulateVisibility();
   }
 
@@ -198,7 +194,7 @@
   function renderMomentumChart(overSummaries) {
     const chart = $('momentumChart');
     if (!overSummaries || !overSummaries.length) {
-      chart.innerHTML = '<div class="momentum-empty">Manhattan bars appear once overs are bowled.</div>';
+      chart.innerHTML = '<div class="momentum-empty">Momentum bars populate automatically once overs are bowled.</div>';
       $('momentumSummary').textContent = '0 overs';
       return;
     }
@@ -217,7 +213,7 @@
           <div class="momentum-bar-col" title="Over ${over.overNumber}: ${over.runs} run(s), ${over.wickets} wicket(s)">
             ${wicketDots}
             <div class="momentum-bar ${over.runs >= 11 ? 'big' : ''}" style="height: ${pct}%"></div>
-            <span class="momentum-over-label">${over.overNumber}</span>
+            <span class="momentum-over-label tabular">${over.overNumber}</span>
           </div>
         `;
       })
@@ -242,9 +238,9 @@
           : `No ${state.ballFilter === 'boundary' ? 'boundaries' : 'wickets'} recorded yet`;
       feed.innerHTML = `
         <div class="empty-state">
-          <span class="empty-glyph" aria-hidden="true">◉</span>
+          <span class="empty-glyph" aria-hidden="true">◎</span>
           <strong>${escapeHtml(emptyLabel)}</strong>
-          <p>Live telemetry and AI commentary appear here automatically.</p>
+          <p>Ball-by-ball updates, boundaries, and wickets stream here in real time.</p>
         </div>
       `;
       return;
@@ -261,13 +257,13 @@
             : `${ball.totalRuns} run${ball.totalRuns === 1 ? '' : 's'} from the delivery.`);
 
         return `
-          <div class="ball-item" data-seq="${ball.seq}">
-            <div class="ball-over">${escapeHtml(ball.overNumber)}.${escapeHtml(ball.ballNumber)}</div>
+          <div class="ball-item ${ball.isWicket ? 'is-wicket-row' : ''}" data-seq="${ball.seq}">
+            <div class="ball-over tabular">${escapeHtml(ball.overNumber)}.${escapeHtml(ball.ballNumber)}</div>
             <div class="ball-copy">
               <strong>${escapeHtml(ball.bowler)} to ${escapeHtml(ball.batsman)}</strong>
               <p>${escapeHtml(commentary)}</p>
             </div>
-            <div class="ball-result ${tone}">${escapeHtml(result)}</div>
+            <div class="ball-result tabular ${tone}">${escapeHtml(result)}</div>
           </div>
         `;
       })
@@ -284,17 +280,16 @@
       tablesWrap.innerHTML = `
         <div class="empty-state">
           <span class="empty-glyph" aria-hidden="true">◫</span>
-          <strong>No innings data yet</strong>
-          <p>Batting and bowling figures populate as balls are bowled.</p>
+          <strong>Scorecard not started</strong>
+          <p>Batting and bowling figures appear once deliveries are recorded.</p>
         </div>
       `;
       return;
     }
 
-    const activeNo =
-      inningsList.some((i) => i.innings === state.selectedScorecardInnings)
-        ? state.selectedScorecardInnings
-        : inningsList[inningsList.length - 1].innings;
+    const activeNo = inningsList.some((i) => i.innings === state.selectedScorecardInnings)
+      ? state.selectedScorecardInnings
+      : inningsList[inningsList.length - 1].innings;
 
     state.selectedScorecardInnings = activeNo;
 
@@ -377,7 +372,9 @@
     state.seq = ball.seq;
     state.balls.push(ball);
     if (state.balls.length > 300) state.balls = state.balls.slice(-300);
-    try { localStorage.setItem(`krikbuzz_balls_${state.matchId}`, JSON.stringify(state.balls)); } catch {}
+    try {
+      localStorage.setItem(`krikbuzz_balls_${state.matchId}`, JSON.stringify(state.balls));
+    } catch {}
     renderBallFeed();
     const newestBall = $('ballFeed').querySelector(`[data-seq="${ball.seq}"]`);
     if (newestBall) newestBall.classList.add('is-new');
@@ -400,15 +397,25 @@
       data.innings?.[data.innings.length - 1];
 
     const computedNextOver =
-      typeof data.nextPredictionOver === 'number'
-        ? data.nextPredictionOver
-        : current?.legalBalls
-          ? Math.min(20, Math.ceil(current.legalBalls / 6) + 1)
-          : 1;
+      data.nextPredictionOver === null
+        ? null
+        : typeof data.nextPredictionOver === 'number'
+          ? data.nextPredictionOver
+          : current?.legalBalls
+            ? Math.min(20, Math.ceil(current.legalBalls / 6) + 1)
+            : 1;
 
     $('inningsNo').textContent = String(current?.innings ?? data.match.currentInnings ?? 1);
     $('predictionInnings').textContent = String(data.match.currentInnings ?? 1);
-    $('nextOver').textContent = String(computedNextOver ?? '—');
+    $('nextOver').textContent = computedNextOver === null ? '—' : String(computedNextOver);
+    const predictionsClosed = computedNextOver === null;
+    document.querySelectorAll('.prediction-option').forEach((btn) => {
+      btn.disabled = predictionsClosed;
+    });
+    if (predictionsClosed) {
+      $('submitPrediction').disabled = true;
+      $('predictionFeedback').textContent = 'Over predictions are closed for this innings.';
+    }
 
     if (current) {
       const nextScore = `${current.runs}/${current.wickets}`;
@@ -458,7 +465,9 @@
     const cacheKey = `krikbuzz_scorecard_${state.matchId}`;
     try {
       const data = await api(`/api/matches/${encodeURIComponent(state.matchId)}/scorecard`);
-      try { localStorage.setItem(cacheKey, JSON.stringify(data)); } catch {}
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify(data));
+      } catch {}
       applyScorecardData(data);
     } catch (error) {
       const cached = localStorage.getItem(cacheKey);
@@ -467,46 +476,55 @@
           applyScorecardData(JSON.parse(cached));
           $('feedState').textContent = 'Offline · saved scorecard';
           return;
-        } catch (cacheError) {
-          console.warn('[offline] Cached scorecard could not be restored:', cacheError);
+        } catch {
+          localStorage.removeItem(cacheKey);
         }
       }
-      console.warn('[scorecard]', error);
+      console.warn('[scorecard] Unable to refresh scorecard');
     }
   }
 
   async function loadHistory() {
     const cacheKey = `krikbuzz_balls_${state.matchId}`;
     let balls;
+    let fromCache = false;
     try {
       const data = await api(`/api/matches/${encodeURIComponent(state.matchId)}/balls?since=0`);
       balls = Array.isArray(data.balls) ? data.balls : [];
-      try { localStorage.setItem(cacheKey, JSON.stringify(balls.slice(-300))); } catch {}
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify(balls.slice(-300)));
+      } catch {}
     } catch (error) {
       const cached = localStorage.getItem(cacheKey);
       if (!cached) throw error;
       balls = JSON.parse(cached);
-      $('feedState').textContent = 'Offline · saved deliveries';
+      fromCache = true;
     }
+
     state.balls = balls.slice(-300);
     state.seq = balls.length ? balls[balls.length - 1].seq : 0;
     renderBallFeed();
     renderThisOverStrip();
     if (state.balls.length) applyLatestBallReadout(state.balls[state.balls.length - 1]);
-    if (!navigator.onLine) $('feedState').textContent = 'Offline · saved deliveries';
-    else if (state.balls.length) $('feedState').textContent = `${state.balls.length} deliveries`;
-    else $('feedState').textContent = 'Waiting for live feed';
+
+    if (fromCache || !navigator.onLine) {
+      $('feedState').textContent = 'Offline · saved deliveries';
+    } else if (state.balls.length) {
+      $('feedState').textContent = `${state.balls.length} deliveries`;
+    } else {
+      $('feedState').textContent = 'Waiting for live feed';
+    }
   }
 
   function connectSocket() {
     if (!state.api) return;
-    clearTimeout(state.retryTimer);
+    window.clearTimeout(state.retryTimer);
     state.retryTimer = null;
     if (state.ws) {
       const previous = state.ws;
       previous.onclose = null;
       previous.onerror = null;
-      previous.close(1000, 'Replacing match connection');
+      previous.close(1000, 'Switching match stream');
     }
 
     const scheme = state.api.startsWith('https:') ? 'wss:' : 'ws:';
@@ -516,8 +534,10 @@
 
     ws.onopen = () => {
       if (state.ws !== ws) return;
-      setConnection(true, 'Live · WS');
-      $('feedState').textContent = 'Live stream connected';
+      state.retryDelayMs = 4000;
+      setConnection(true, 'Live');
+      showFeedNotice(false);
+      $('feedState').textContent = 'Live broadcast stream';
     };
 
     ws.onmessage = (event) => {
@@ -545,10 +565,12 @@
     ws.onclose = () => {
       if (state.ws !== ws) return;
       setConnection(false, 'Reconnecting');
-      clearTimeout(state.retryTimer);
-      state.retryTimer = setTimeout(() => {
+      window.clearTimeout(state.retryTimer);
+      const delay = state.retryDelayMs;
+      state.retryDelayMs = Math.min(30000, state.retryDelayMs * 2);
+      state.retryTimer = window.setTimeout(() => {
         if (state.ws === ws && state.api) connectSocket();
-      }, 3500);
+      }, delay);
     };
 
     ws.onerror = () => {
@@ -595,7 +617,7 @@
     $('chatMessages').innerHTML = '';
     for (const message of data.messages || []) appendChat(message);
     if (!data.messages?.length) {
-      $('chatMessages').innerHTML = '<div class="empty-mini">Join the match thread. Keep banter cricket-focused.</div>';
+      $('chatMessages').innerHTML = '<div class="empty-mini">The stands are open. Share your thoughts on the match.</div>';
     }
   }
 
@@ -609,16 +631,16 @@
             .map(
               (entry) => `
                 <div class="leader-row ${state.user?.id === entry.userId ? 'is-me' : ''}">
-                  <span class="leader-rank mono">#${entry.rank}</span>
+                  <span class="leader-rank tabular">#${entry.rank}</span>
                   <span class="leader-name">${escapeHtml(entry.name)}</span>
-                  <strong class="leader-points mono">${entry.points} pts</strong>
+                  <strong class="leader-points tabular">${entry.points} pts</strong>
                 </div>
               `,
             )
             .join('')
         : '<div class="empty-mini">No points scored yet. Lock the first prediction.</div>';
-    } catch (error) {
-      $('leaderboardList').innerHTML = `<div class="empty-mini">${escapeHtml(error.message)}</div>`;
+    } catch {
+      $('leaderboardList').innerHTML = '<div class="empty-mini">Standings will appear once the live match feed reconnects.</div>';
     }
   }
 
@@ -626,11 +648,15 @@
     const data = await api('/api/matches');
     const matches = data.matches || [];
     $('matchCount').textContent = String(matches.length);
-    $('matchSelect').innerHTML = matches
+    const optionsMarkup = matches
       .map((match) => `<option value="${escapeHtml(match.id)}">${escapeHtml(match.name)}</option>`)
       .join('');
+    $('matchSelect').innerHTML = optionsMarkup;
+    if ($('matchSelectMobile')) $('matchSelectMobile').innerHTML = optionsMarkup;
+
     if (matches.some((m) => m.id === state.matchId)) {
       $('matchSelect').value = state.matchId;
+      if ($('matchSelectMobile')) $('matchSelectMobile').value = state.matchId;
     } else if (matches[0]) {
       state.matchId = matches[0].id;
     }
@@ -658,23 +684,33 @@
 
   async function refreshAll() {
     if (!state.api) {
-      setConnection(false, 'Preview mode');
-      $('feedState').textContent = 'API URL not configured';
-      $('feedState').textContent = 'Match preview';
+      setConnection(false, 'Feed offline');
+      $('feedState').textContent = 'Live feed unavailable';
+      $('matchStatus').textContent = 'Feed offline';
+      showFeedNotice(
+        true,
+        'Live match feed is currently unavailable',
+        'No live broadcast stream is active right now. Check back shortly.',
+      );
       return;
     }
 
     try {
       await api('/api/health/ready');
-      showSetupBanner(false);
-      setConnection(true, 'API connected');
+      showFeedNotice(false);
+      setConnection(true, 'Connected');
       await loadMatches();
       await Promise.all([updateScorecard(), loadHistory(), loadChat(), loadLeaderboard()]);
       connectSocket();
-    } catch (error) {
-      setConnection(false, 'Preview mode');
-      $('feedState').textContent = 'Match preview';
-      $('feedState').textContent = 'Match preview';
+    } catch {
+      setConnection(false, 'Feed offline');
+      $('feedState').textContent = 'Feed temporarily offline';
+      $('matchStatus').textContent = 'Reconnecting to live feed';
+      showFeedNotice(
+        true,
+        'Live match feed is temporarily unavailable',
+        'The broadcast server is not responding right now. Use Retry or check back in a moment.',
+      );
     }
   }
 
@@ -704,8 +740,8 @@
   // Mobile menu
   $('mobileMenuBtn').addEventListener('click', () => {
     const drawer = $('mobileDrawer');
-    const open = drawer.classList.toggle('hidden');
-    $('mobileMenuBtn').setAttribute('aria-expanded', String(!open));
+    const isNowHidden = drawer.classList.toggle('hidden');
+    $('mobileMenuBtn').setAttribute('aria-expanded', String(!isNowHidden));
   });
   $('mobileDrawer').querySelectorAll('a').forEach((link) => {
     link.addEventListener('click', () => {
@@ -714,32 +750,33 @@
     });
   });
 
-  // Settings dialog
-
   // Auth dialog
   let signupMode = false;
   function showAuth() {
-    $('authTitle').textContent = signupMode ? 'Create fan account' : 'Sign in';
+    $('authTitle').textContent = signupMode ? 'Create account' : 'Sign in';
     $('authDescription').textContent = signupMode
-      ? 'Join the live stands to predict overs and climb the leaderboard.'
-      : 'Enter the stands to predict upcoming overs, earn points, and chat live.';
+      ? 'Join the live stands to predict overs and climb the standings.'
+      : 'Sign in to predict upcoming overs, earn standings points, and chat with fans.';
     $('nameField').classList.toggle('hidden', !signupMode);
     $('authName').required = signupMode;
     $('authPassword').autocomplete = signupMode ? 'new-password' : 'current-password';
     $('authSubmit').textContent = signupMode ? 'Create account' : 'Sign in';
     $('toggleAuth').textContent = signupMode
       ? 'Already have an account? Sign in'
-      : 'New here? Create a fan account';
+      : 'New here? Create an account';
     $('authError').textContent = '';
     $('authDialog').showModal();
   }
 
   $('closeAuthDialog').addEventListener('click', () => $('authDialog').close());
+  $('authDialog').addEventListener('click', (event) => {
+    if (event.target === $('authDialog')) $('authDialog').close();
+  });
   $('authBtn').addEventListener('click', () => {
     if (state.user) {
       setUser(null, '');
       toast('Signed out');
-      loadLeaderboard();
+      void loadLeaderboard();
     } else {
       showAuth();
     }
@@ -750,6 +787,9 @@
   });
   $('authForm').addEventListener('submit', async (event) => {
     event.preventDefault();
+    const submitBtn = $('authSubmit');
+    submitBtn.disabled = true;
+    $('authError').textContent = '';
     const payload = {
       email: $('authEmail').value,
       password: $('authPassword').value,
@@ -763,9 +803,11 @@
       setUser(data.user, data.token);
       $('authDialog').close();
       toast(`Welcome, ${data.user.name}`);
-      loadLeaderboard();
+      void loadLeaderboard();
     } catch (error) {
       $('authError').textContent = error.message;
+    } finally {
+      submitBtn.disabled = false;
     }
   });
 
@@ -795,6 +837,7 @@
       $('predictionFeedback').textContent = 'Predictions are closed for this innings.';
       return;
     }
+    $('submitPrediction').disabled = true;
     try {
       await api(`/api/matches/${encodeURIComponent(state.matchId)}/predictions`, {
         method: 'POST',
@@ -805,9 +848,10 @@
       $('predictionFeedback').textContent = `Locked ${state.selectedBucket} runs for Innings ${innings}, Over ${over}.`;
       toast('Prediction locked');
       clearPrediction();
-      loadLeaderboard();
+      void loadLeaderboard();
     } catch (error) {
       $('predictionFeedback').textContent = error.message;
+      $('submitPrediction').disabled = false;
     }
   });
 
@@ -843,16 +887,22 @@
   async function submitQuestion(questionText) {
     const question = questionText.trim();
     if (!question) return;
+    const answerEl = $('askAnswer');
     $('askSubmit').disabled = true;
-    $('askAnswer').textContent = 'Checking live match telemetry…';
+    answerEl.classList.remove('is-error');
+    answerEl.classList.add('is-loading');
+    answerEl.textContent = 'Analysing live match telemetry…';
     try {
       const data = await api(`/api/matches/${encodeURIComponent(state.matchId)}/ask`, {
         method: 'POST',
         body: JSON.stringify({ question }),
       });
-      $('askAnswer').textContent = data.answer;
+      answerEl.classList.remove('is-loading');
+      answerEl.textContent = data.answer;
     } catch (error) {
-      $('askAnswer').textContent = error.message;
+      answerEl.classList.remove('is-loading');
+      answerEl.classList.add('is-error');
+      answerEl.textContent = error.message;
     } finally {
       $('askSubmit').disabled = false;
     }
@@ -882,19 +932,33 @@
     }
   });
 
-  // Match change & refresh
-  $('matchSelect').addEventListener('change', async (event) => {
-    state.matchId = event.target.value;
+  // Match change (desktop + mobile sync)
+  async function handleMatchSwitch(matchId) {
+    state.matchId = matchId;
     state.seq = 0;
     state.balls = [];
+    if ($('matchSelect')) $('matchSelect').value = matchId;
+    if ($('matchSelectMobile')) $('matchSelectMobile').value = matchId;
     clearPrediction();
     renderLockedPicks();
     updateSimulateVisibility();
     await Promise.all([updateScorecard(), loadHistory(), loadChat(), loadLeaderboard()]);
     connectSocket();
-  });
+  }
 
-  $('refreshLeaderboard').addEventListener('click', loadLeaderboard);
+  $('matchSelect').addEventListener('change', (event) => void handleMatchSwitch(event.target.value));
+  $('matchSelectMobile')?.addEventListener('change', (event) => void handleMatchSwitch(event.target.value));
+
+  $('refreshLeaderboard').addEventListener('click', () => void loadLeaderboard());
+  $('retryFeedBtn')?.addEventListener('click', () => void refreshAll());
+
+  // Highlight active top nav link cleanly on click
+  document.querySelectorAll('.main-nav a').forEach((link) => {
+    link.addEventListener('click', () => {
+      document.querySelectorAll('.main-nav a').forEach((a) => a.classList.remove('active'));
+      link.classList.add('active');
+    });
+  });
 
   $('todayLabel').textContent = `${new Date().toLocaleDateString(undefined, {
     weekday: 'short',
@@ -912,13 +976,16 @@
     }, { once: true });
   }
 
-  window.addEventListener('online', () => { if (state.api) void refreshAll(); });
+  window.addEventListener('online', () => {
+    if (state.api) void refreshAll();
+  });
+
   window.addEventListener('offline', () => {
     setConnection(false, 'Offline');
     $('feedState').textContent = 'Offline · saved scorecard';
   });
 
-  setInterval(() => {
+  window.setInterval(() => {
     if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;
     void updateScorecard();
   }, 15000);
