@@ -12,7 +12,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: CORS_ORIGIN
-        value: https://krikbuzz-live-web-git-main-sushanth-sapares-projects.vercel.app
+        value: https://krikbuzz-live-web-chi.vercel.app,https://krikbuzz-live-web-sushanth-sapares-projects.vercel.app,https://krikbuzz-live-web-git-main-sushanth-sapares-projects.vercel.app
       - key: DATABASE_URL
         sync: false
       - key: DIRECT_URL
