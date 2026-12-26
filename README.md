@@ -1,123 +1,66 @@
 # Krikbuzz Live
 
-Real-time cricket match centre with AI, built with Node.js, Express, TypeScript, Supabase PostgreSQL, Prisma ORM, and Zod.
+A real-time cricket match centre with AI-powered commentary, predictions, fan chat and match Q&A.
 
-## Prerequisites
+## Stack
 
-- Node.js 20+ (tested on Node.js v22.20.0)
-- npm
-- A Supabase PostgreSQL project (or local PostgreSQL instance)
+- Next.js frontend (implementation phase pending)
+- Node.js, Express 5 and TypeScript API
+- PostgreSQL on Supabase, Prisma 7 with the PostgreSQL adapter
+- Standard WebSockets for live ball delivery
+- Gemini for AI features (later phase)
 
-## Environment Configuration
+## Current implementation status
 
-1. Copy the example environment file:
+- [x] Supabase PostgreSQL schema and demo match provisioned
+- [x] Express API foundation and health endpoints
+- [x] Email/password signup and login with bcrypt and JWT
+- [x] Server-side fan/admin role claims and middleware
+- [x] Match listing and sequenced ball history endpoint
+- [ ] Live ball simulator and WebSocket replay/fan-out
+- [ ] Predictions and leaderboard
+- [ ] Realtime fan chat and moderation
+- [ ] AI commentary and grounded Ask the Match
+- [ ] Responsive web client
+- [ ] Deployment and contract/integration tests
 
-   ```bash
-   cp .env.example .env
-   ```
+## Environment
 
-2. Populate `.env` with your Supabase PostgreSQL connection strings (never commit `.env`):
+Copy `.env.example` to `.env` and configure:
 
-   - `DATABASE_URL`: Runtime pooled connection string. Use the Supabase **Session pooler** (`aws-0-<region>.pooler.supabase.com:5432`, user `postgres.<project-ref>`) or Transaction pooler (`6543` with `?pgbouncer=true`).
-   - `DIRECT_URL`: Direct PostgreSQL connection string (`db.<project-ref>.supabase.co:5432`) used by Prisma CLI for migrations.
-   - `PORT`: API port (defaults to `4000`).
-   - `NODE_ENV`: `development`, `test`, or `production`.
-   - `CORS_ORIGIN`: Allowed CORS origin (defaults to `http://localhost:3000`).
-   - `DATABASE_SSL`: `auto` (default — enables TLS with `rejectUnauthorized: false` for non-localhost hosts and disables it for localhost), `true`, or `false`.
-   - `DATABASE_POOL_MAX`: Maximum `pg` connection pool size (defaults to `10`).
+- `DATABASE_URL`: Supabase PostgreSQL runtime connection string.
+- `DIRECT_URL`: direct database connection for Prisma migrations.
+- `JWT_SECRET`: random secret of at least 32 characters.
+- `CORS_ORIGIN`: comma-separated allowed frontend origins.
+- `GEMINI_API_KEY`: added in the AI phase.
 
-All environment variables are validated on startup in `apps/api/src/config/env.ts` using Zod.
+Never commit `.env`, database passwords, JWT secrets or AI keys.
 
-## Database Setup & Schema
-
-The Prisma schema (`prisma/schema.prisma`) defines:
-
-- **Enums**:
-  - `UserRole`: `fan`, `admin`
-  - `MatchStatus`: `upcoming`, `live`, `innings_break`, `completed`, `abandoned`
-- **Models**:
-  - `User`: Users (`email` unique)
-  - `Match`: Cricket matches
-  - `Ball`: Ball-by-ball deliveries linked to `Match` (unique `(matchId, seq)`)
-  - `Prediction`: Over-level user predictions linked to `User` and `Match` (unique `(userId, matchId, innings, over)`)
-  - `ChatMessage`: Match chat messages linked to `User` and `Match`
-
-Prisma 7 configuration lives in `prisma.config.ts` and uses `DIRECT_URL` (falling back to `DATABASE_URL`) for migrations, while the runtime client (`apps/api/src/db/prisma.ts`) uses `@prisma/adapter-pg` with a `pg.Pool`.
-
-## Migration Commands
-
-Generate the Prisma Client types:
+## Local development
 
 ```bash
+npm install
 npm run db:generate
+npm run dev:api
 ```
 
-Validate the Prisma schema:
+API defaults to port 4000. Health: `GET /api/health`.
 
-```bash
-npm run db:validate
-```
+## API implemented so far
 
-Apply existing versioned migrations (e.g., `prisma/migrations/20261226000000_init`) to your Supabase database:
+- `GET /api/health`
+- `GET /api/health/ready`
+- `POST /api/auth/signup` — `{ "email", "password", "name" }`
+- `POST /api/auth/login` — `{ "email", "password" }`
+- `GET /api/auth/me` — Bearer token required
+- `GET /api/matches`
+- `GET /api/matches/:id/balls?since=<seq>`
 
-```bash
-npm run db:migrate:deploy
-```
+Signup always creates a `fan`. Admin privileges are never accepted from public request bodies; promote an administrator through a controlled database operation.
 
-Create and apply a new migration during development after editing `prisma/schema.prisma`:
+## Security notes
 
-```bash
-npm run db:migrate -- --name <migration_name>
-```
-
-Check migration status:
-
-```bash
-npm run db:migrate:status
-```
-
-> **Note:** Always use Prisma migrations (`migrate dev` / `migrate deploy`) rather than `db push` in shared or production environments.
-
-## Seed Commands
-
-Run the idempotent seed script (`prisma/seed.ts`) to ensure the `demo` match exists:
-
-```bash
-npm run db:seed
-```
-
-## Local Development
-
-1. Install dependencies:
-
-   ```bash
-   npm install
-   ```
-
-2. Configure `.env` from `.env.example`.
-
-3. Generate the Prisma Client and apply migrations:
-
-   ```bash
-   npm run db:generate
-   npm run db:migrate:deploy
-   npm run db:seed
-   ```
-
-4. Start the API development server:
-
-   ```bash
-   npm run dev:api
-   ```
-
-5. Verify the server and database health endpoints:
-
-   - `GET http://localhost:4000/api/health` — returns API status and live PostgreSQL connectivity (`connected` / `disconnected`).
-   - `GET http://localhost:4000/api/health/ready` — returns `200` when the database is reachable and `503` otherwise.
-
-6. Type-check and build:
-
-   ```bash
-   npm run typecheck
-   npm run build
-   ```
+- Passwords are stored as bcrypt hashes.
+- JWT secret is server-only and must be unique in production.
+- All five Supabase public tables have Row Level Security enabled with no public policies; database access is intended to occur through the trusted API server.
+- Use HTTPS in production and configure an exact CORS allowlist.

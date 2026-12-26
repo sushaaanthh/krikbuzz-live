@@ -3,22 +3,20 @@ import express, { type Express } from 'express';
 import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './errors/app-error';
 import { healthRouter } from './routes/health';
+import { authRouter } from './routes/auth';
+import { matchesRouter } from './routes/matches';
 
 export function createApp(): Express {
   const app = express();
-
-  app.use(
-    cors({
-      origin: env.CORS_ORIGIN,
-      credentials: true,
-    }),
-  );
+  app.disable('x-powered-by');
+  app.use(cors({ origin: env.CORS_ORIGIN.split(',').map((value) => value.trim()), credentials: true }));
   app.use(express.json({ limit: '1mb' }));
 
   app.use('/api', healthRouter);
+  app.use('/api/auth', authRouter);
+  app.use('/api/matches', matchesRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
-
   return app;
 }
