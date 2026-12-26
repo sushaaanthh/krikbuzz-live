@@ -58,20 +58,10 @@
           </select>
         </div>
 
-        <span class="connection offline" id="connection" role="status" aria-live="polite">
-          <i aria-hidden="true"></i>
-          <span>Connecting</span>
         </span>
 
         <button class="btn btn-tonal hidden" id="simulateBtn" type="button" title="Simulate next delivery (Admin)">
           + Bowl ball
-        </button>
-
-        <button class="btn btn-icon" id="settingsBtn" type="button" aria-label="API connection settings" title="API Settings">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-          </svg>
         </button>
 
         <button class="btn btn-primary" id="authBtn" type="button">Sign in</button>
@@ -95,41 +85,7 @@
 
   <main class="shell">
     <!-- Connection Setup Banner (shown only when API is unreachable or unconfigured) -->
-    <div class="setup-banner hidden" id="setupBanner" role="region" aria-label="API connection notice">
-      <div class="setup-banner-copy">
-        <strong id="setupBannerTitle">Connect to a live Krikbuzz API server</strong>
-        <p id="setupBannerText">Configure your deployed Render API URL (or <code>http://localhost:4000</code> locally) to stream balls, predictions, and chat.</p>
-      </div>
-      <button class="btn btn-primary" id="bannerSettingsBtn" type="button">Configure API URL</button>
-    </div>
-
-    <!-- Broadcast Scoreboard Hero -->
-    <section class="hero-stage" id="live" aria-label="Live Match Scoreboard">
-      <div class="hero-header">
-        <div class="hero-kicker-row">
-          <span class="live-badge" id="liveBadge"><i aria-hidden="true"></i> <span id="matchStatusBadge">LIVE</span></span>
-          <span class="meta-pill" id="todayLabel">MATCH CENTRE</span>
-          <span class="meta-pill mono" id="matchCountPill"><strong id="matchCount">—</strong> FIXTURES</span>
-        </div>
-        <h1 class="hero-title" id="matchTitle">India vs Australia — Demo T20</h1>
-      </div>
-
-      <div class="scoreboard-grid">
-        <article class="scoreboard-primary">
-          <div class="scoreboard-topline">
-            <span class="innings-chip">INNINGS <b id="inningsNo">1</b></span>
-            <span class="format-chip" id="matchStatus">Waiting for deliveries</span>
-            <span class="match-code mono" id="matchId">MATCH / DEMO</span>
-          </div>
-
-          <div class="matchup-row">
-            <div class="team-block" id="teamABlock">
-              <div class="team-crest crest-a" id="teamACrest" aria-hidden="true">IND</div>
-              <div>
-                <strong id="teamAName">India</strong>
-                <small id="teamARole">Batting</small>
-              </div>
-            </div>
+    
 
             <div class="score-readout">
               <div class="score-digits">
@@ -379,10 +335,7 @@
         <strong>KRIKBUZZ LIVE</strong>
         <span>Real-time cricket telemetry, predictions &amp; AI commentary.</span>
       </div>
-      <div class="footer-meta">
-        <span class="mono" id="apiFootnote">API endpoint not configured</span>
-        <button class="link-btn" id="footerSettingsBtn" type="button">Connection settings</button>
-      </div>
+      <div class="footer-meta"><span class="mono">THE GAME, IN REAL TIME.</span></div>
     </footer>
   </main>
 
@@ -415,30 +368,26 @@
     </div>
   </dialog>
 
-  <!-- API Connection Dialog -->
-  <dialog id="settingsDialog" class="modal" aria-labelledby="settingsTitle">
-    <div class="modal-head">
-      <span class="kicker">CONNECTION</span>
-      <button class="modal-close-btn" id="closeSettingsDialog" type="button" aria-label="Close settings dialog">×</button>
-    </div>
-    <div class="modal-body">
-      <h2 id="settingsTitle">API endpoint</h2>
-      <p>Point the match centre to your deployed Krikbuzz backend URL (e.g. Render) or <code>http://localhost:4000</code> for local development.</p>
-      <form id="settingsForm" class="stack-form">
-        <label>
-          <span>API base URL</span>
-          <input id="apiUrlInput" type="url" placeholder="https://krikbuzz-live-api.onrender.com" required>
-        </label>
-        <div class="modal-actions">
-          <button class="btn btn-primary" type="submit">Save &amp; reconnect</button>
-          <button class="btn btn-tonal" id="resetApiUrlBtn" type="button">Reset default</button>
-        </div>
-      </form>
-      <div class="form-error" id="settingsError" role="alert"></div>
-    </div>
-  </dialog>
+  
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="./app.js"></script>
-  <script>\n    (() => { const intro = document.getElementById("matchIntro"); if (!intro) return; const finish = () => { document.body.classList.remove("preloading"); intro.classList.add("intro-exit"); window.setTimeout(() => intro.remove(), 850); }; window.addEventListener("load", () => window.setTimeout(finish, 2850), { once: true }); window.setTimeout(finish, 5200); })();\n  </script>\n</body>
+  <script>
+    (() => {
+      const intro = document.getElementById('matchIntro');
+      if (!intro) return;
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        intro.classList.add('intro-exit');
+        document.body.classList.remove('preloading');
+        window.setTimeout(() => intro.remove(), 900);
+      };
+      window.addEventListener('load', () => window.setTimeout(finish, 3300), { once: true });
+      window.setTimeout(finish, 5600);
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) window.setTimeout(finish, 500);
+    })();
+  </script>
+</body>
 </html>
