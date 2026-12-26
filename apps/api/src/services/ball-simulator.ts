@@ -1,5 +1,6 @@
 import { prisma } from '../db/prisma';
 import { broadcastBall } from '../realtime/websocket';
+import { scoreCompletedOver } from './prediction-scoring';
 
 const BATTERS = ['Rohit Sharma', 'Shubman Gill', 'Virat Kohli', 'Suryakumar Yadav', 'KL Rahul', 'Hardik Pandya'];
 const BOWLERS = ['Mitchell Starc', 'Pat Cummins', 'Josh Hazlewood', 'Adam Zampa'];
@@ -59,17 +60,10 @@ async function deliver(state: SimulationState): Promise<void> {
   const totalRuns = batterRuns + extraRuns;
   const ball = await prisma.ball.create({
     data: {
-      matchId: 'demo',
-      innings: state.innings,
-      seq: state.seq + 1,
-      overNumber: state.overNumber,
-      ballNumber: state.legalBalls + 1,
-      batsman: randomItem(BATTERS),
-      bowler: randomItem(BOWLERS),
-      batterRuns,
-      extraRuns,
-      extrasType,
-      isWicket,
+      matchId: 'demo', innings: state.innings, seq: state.seq + 1,
+      overNumber: state.overNumber, ballNumber: state.legalBalls + 1,
+      batsman: randomItem(BATTERS), bowler: randomItem(BOWLERS),
+      batterRuns, extraRuns, extrasType, isWicket,
       wicketType: isWicket ? randomItem(['bowled', 'caught', 'lbw', 'run_out']) : null,
       totalRuns,
     },
@@ -80,6 +74,7 @@ async function deliver(state: SimulationState): Promise<void> {
   if (!isWide && !isNoBall) {
     state.legalBalls += 1;
     if (state.legalBalls === 6) {
+      await scoreCompletedOver('demo', state.innings, ball.overNumber);
       state.legalBalls = 0;
       state.overNumber += 1;
     }

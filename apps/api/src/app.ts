@@ -5,6 +5,7 @@ import { errorHandler, notFoundHandler } from './errors/app-error';
 import { healthRouter } from './routes/health';
 import { authRouter } from './routes/auth';
 import { matchesRouter } from './routes/matches';
+import { predictionsRouter } from './routes/predictions';
 
 export function createApp(): Express {
   const app = express();
@@ -14,6 +15,7 @@ export function createApp(): Express {
 
   app.use('/api', healthRouter);
   app.use('/api/auth', authRouter);
+  app.use('/api/matches', predictionsRouter);
   app.use('/api/matches', matchesRouter);
 
   app.use(notFoundHandler);
