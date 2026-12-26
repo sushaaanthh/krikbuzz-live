@@ -23,3 +23,4 @@ jobs:
           JWT_SECRET: ci-only-secret-with-at-least-32-characters-long
           GEMINI_API_KEY: ""
       - run: npm run build
+      - run: node --check web/app.js && node --check web/sw.js

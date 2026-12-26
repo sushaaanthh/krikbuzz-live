@@ -367,90 +367,123 @@
     state.seq = ball.seq;
     state.balls.push(ball);
     if (state.balls.length > 300) state.balls = state.balls.slice(-300);
+    try { localStorage.setItem(`krikbuzz_balls_${state.matchId}`, JSON.stringify(state.balls)); } catch {}
     renderBallFeed();
     renderThisOverStrip();
     applyLatestBallReadout(ball);
     void updateScorecard();
   }
 
+  function applyScorecardData(data) {
+    state.scorecard = data;
+    state.match = data.match;
+
+    $('matchTitle').textContent = data.match.name;
+    $('matchId').textContent = `MATCH / ${data.match.id.toUpperCase()}`;
+    $('matchStatusBadge').textContent = String(data.match.status || 'live').replace('_', ' ').toUpperCase();
+    parseTeamsFromMatchName(data.match.name, data.match.currentInnings);
+
+    const current =
+      data.innings?.find((item) => item.innings === data.match.currentInnings) ||
+      data.innings?.[data.innings.length - 1];
+
+    const computedNextOver =
+      typeof data.nextPredictionOver === 'number'
+        ? data.nextPredictionOver
+        : current?.legalBalls
+          ? Math.min(20, Math.ceil(current.legalBalls / 6) + 1)
+          : 1;
+
+    $('inningsNo').textContent = String(current?.innings ?? data.match.currentInnings ?? 1);
+    $('predictionInnings').textContent = String(data.match.currentInnings ?? 1);
+    $('nextOver').textContent = String(computedNextOver ?? '—');
+
+    if (current) {
+      const nextScore = `${current.runs}/${current.wickets}`;
+      const scoreNode = $('score');
+      if (scoreNode.textContent !== nextScore) {
+        scoreNode.textContent = nextScore;
+        scoreNode.classList.remove('score-change');
+        void scoreNode.offsetWidth;
+        scoreNode.classList.add('score-change');
+      }
+      $('overs').textContent = `${formatOver(current.legalBalls)} OV`;
+      const crr = Number(current.runRate || 0);
+      $('runRate').textContent = crr.toFixed(2);
+      $('projectedScore').textContent = current.legalBalls > 0 ? String(Math.round(crr * 20)) : '—';
+      $('wicketCount').textContent = String(current.wickets);
+      $('extrasCount').textContent = String(current.extras ?? 0);
+      $('matchStatus').textContent = current.legalBalls
+        ? `In progress · ${formatOver(current.legalBalls)} overs`
+        : 'Innings underway';
+
+      const fours =
+        typeof current.fours === 'number'
+          ? current.fours
+          : state.balls.filter((b) => b.innings === current.innings && b.batterRuns === 4).length;
+      const sixes =
+        typeof current.sixes === 'number'
+          ? current.sixes
+          : state.balls.filter((b) => b.innings === current.innings && b.batterRuns === 6).length;
+      $('boundaries').innerHTML = `${fours} <em>×4</em> · ${sixes} <em>×6</em>`;
+      renderMomentumChart(current.overSummaries || []);
+    } else {
+      $('score').textContent = '0/0';
+      $('overs').textContent = '0.0 OV';
+      $('runRate').textContent = '0.00';
+      $('projectedScore').textContent = '—';
+      $('wicketCount').textContent = '0';
+      $('extrasCount').textContent = '0';
+      $('boundaries').innerHTML = '0 <em>×4</em> · 0 <em>×6</em>';
+      renderMomentumChart([]);
+    }
+
+    renderThisOverStrip();
+    renderScorecardTables();
+  }
+
   async function updateScorecard() {
+    const cacheKey = `krikbuzz_scorecard_${state.matchId}`;
     try {
       const data = await api(`/api/matches/${encodeURIComponent(state.matchId)}/scorecard`);
-      state.scorecard = data;
-      state.match = data.match;
-
-      $('matchTitle').textContent = data.match.name;
-      $('matchId').textContent = `MATCH / ${data.match.id.toUpperCase()}`;
-      $('matchStatusBadge').textContent = String(data.match.status || 'live').replace('_', ' ').toUpperCase();
-      parseTeamsFromMatchName(data.match.name, data.match.currentInnings);
-
-      const current =
-        data.innings?.find((item) => item.innings === data.match.currentInnings) ||
-        data.innings?.[data.innings.length - 1];
-
-      const computedNextOver =
-        typeof data.nextPredictionOver === 'number'
-          ? data.nextPredictionOver
-          : current?.legalBalls
-            ? Math.min(20, Math.ceil(current.legalBalls / 6) + 1)
-            : 1;
-
-      $('inningsNo').textContent = String(current?.innings ?? data.match.currentInnings ?? 1);
-      $('predictionInnings').textContent = String(data.match.currentInnings ?? 1);
-      $('nextOver').textContent = String(computedNextOver ?? '—');
-
-      if (current) {
-        $('score').textContent = `${current.runs}/${current.wickets}`;
-        $('overs').textContent = `${formatOver(current.legalBalls)} OV`;
-        const crr = Number(current.runRate || 0);
-        $('runRate').textContent = crr.toFixed(2);
-        $('projectedScore').textContent = current.legalBalls > 0 ? String(Math.round(crr * 20)) : '—';
-        $('wicketCount').textContent = String(current.wickets);
-        $('extrasCount').textContent = String(current.extras ?? 0);
-        $('matchStatus').textContent = current.legalBalls
-          ? `In progress · ${formatOver(current.legalBalls)} overs`
-          : 'Innings underway';
-
-        const fours =
-          typeof current.fours === 'number'
-            ? current.fours
-            : state.balls.filter((b) => b.innings === current.innings && b.batterRuns === 4).length;
-        const sixes =
-          typeof current.sixes === 'number'
-            ? current.sixes
-            : state.balls.filter((b) => b.innings === current.innings && b.batterRuns === 6).length;
-        $('boundaries').innerHTML = `${fours} <em>×4</em> · ${sixes} <em>×6</em>`;
-        renderMomentumChart(current.overSummaries || []);
-      } else {
-        $('score').textContent = '0/0';
-        $('overs').textContent = '0.0 OV';
-        $('runRate').textContent = '0.00';
-        $('projectedScore').textContent = '—';
-        $('wicketCount').textContent = '0';
-        $('extrasCount').textContent = '0';
-        $('boundaries').innerHTML = '0 <em>×4</em> · 0 <em>×6</em>';
-        renderMomentumChart([]);
-      }
-
-      renderThisOverStrip();
-      renderScorecardTables();
+      try { localStorage.setItem(cacheKey, JSON.stringify(data)); } catch {}
+      applyScorecardData(data);
     } catch (error) {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        try {
+          applyScorecardData(JSON.parse(cached));
+          $('feedState').textContent = 'Offline · saved scorecard';
+          return;
+        } catch (cacheError) {
+          console.warn('[offline] Cached scorecard could not be restored:', cacheError);
+        }
+      }
       console.warn('[scorecard]', error);
     }
   }
 
   async function loadHistory() {
-    const data = await api(`/api/matches/${encodeURIComponent(state.matchId)}/balls?since=0`);
-    state.balls = data.balls || [];
-    state.seq = state.balls.length ? state.balls[state.balls.length - 1].seq : 0;
+    const cacheKey = `krikbuzz_balls_${state.matchId}`;
+    let balls;
+    try {
+      const data = await api(`/api/matches/${encodeURIComponent(state.matchId)}/balls?since=0`);
+      balls = Array.isArray(data.balls) ? data.balls : [];
+      try { localStorage.setItem(cacheKey, JSON.stringify(balls.slice(-300))); } catch {}
+    } catch (error) {
+      const cached = localStorage.getItem(cacheKey);
+      if (!cached) throw error;
+      balls = JSON.parse(cached);
+      $('feedState').textContent = 'Offline · saved deliveries';
+    }
+    state.balls = balls.slice(-300);
+    state.seq = balls.length ? balls[balls.length - 1].seq : 0;
     renderBallFeed();
     renderThisOverStrip();
-    if (state.balls.length) {
-      applyLatestBallReadout(state.balls[state.balls.length - 1]);
-    }
-    $('feedState').textContent = state.balls.length
-      ? `${state.balls.length} deliveries`
-      : 'Waiting for live feed';
+    if (state.balls.length) applyLatestBallReadout(state.balls[state.balls.length - 1]);
+    if (!navigator.onLine) $('feedState').textContent = 'Offline · saved deliveries';
+    else if (state.balls.length) $('feedState').textContent = `${state.balls.length} deliveries`;
+    else $('feedState').textContent = 'Waiting for live feed';
   }
 
   function connectSocket() {
@@ -882,6 +915,18 @@
   setUser(state.user, state.token);
   renderLockedPicks();
   void refreshAll();
+
+  if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch((error) => console.warn('[pwa] Service worker registration failed:', error));
+    }, { once: true });
+  }
+
+  window.addEventListener('online', () => { if (state.api) void refreshAll(); });
+  window.addEventListener('offline', () => {
+    setConnection(false, 'Offline');
+    $('feedState').textContent = 'Offline · saved scorecard';
+  });
 
   setInterval(() => {
     if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;

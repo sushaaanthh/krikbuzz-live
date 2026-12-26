@@ -17,10 +17,11 @@ A real-time cricket match centre with live scores, AI commentary, over predictio
 - [x] Realtime chat with rate limit and Gemini moderation
 - [x] Ask the Match with AI intent classification and database-grounded answers
 - [x] Non-blocking AI commentary generation
-- [x] Responsive web match centre with auth, scorecard, commentary, predictions, leaderboard, chat and Ask the Match
+- [x] Responsive broadcast-style web match centre with auth, scorecard, commentary, predictions, leaderboard, chat and Ask the Match
+- [x] Installable PWA with an offline app shell and cached scorecard/delivery history
 - [x] Prediction scoring unit tests and GitHub Actions CI
 - [x] Docker image and Render blueprint for the long-running WebSocket API
-- [ ] Production API provisioning, Redis multi-instance support and end-to-end tests
+- [ ] Production API provisioning, Redis multi-instance support and browser end-to-end tests
 
 ## Environment
 Copy `.env.example` to `.env`. Configure `DATABASE_URL`, `DIRECT_URL`, a random `JWT_SECRET` (at least 32 characters), `CORS_ORIGIN` and `GEMINI_API_KEY`. Never commit `.env`.
