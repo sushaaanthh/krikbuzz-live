@@ -24,14 +24,10 @@ async function loadState(): Promise<SimulationState> {
     prisma.ball.count({ where: { matchId: 'demo', innings: match.currentInnings, isWicket: true } }),
   ]);
   const legalCount = overBalls.filter((ball) => ball.extrasType !== 'wide' && ball.extrasType !== 'no_ball').length;
-  return {
-    seq: lastGlobal?.seq ?? 0, innings: match.currentInnings,
-    overNumber: lastInningsBall.overNumber + (legalCount >= 6 ? 1 : 0),
-    legalBalls: legalCount % 6, wickets,
-  };
+  return { seq: lastGlobal?.seq ?? 0, innings: match.currentInnings, overNumber: lastInningsBall.overNumber + (legalCount >= 6 ? 1 : 0), legalBalls: legalCount % 6, wickets };
 }
 
-async function deliver(state: SimulationState): Promise<void> {
+async function deliver(state: SimulationState) {
   const isWide = Math.random() < 0.045;
   const isNoBall = !isWide && Math.random() < 0.025;
   const batterRuns = isWide ? 0 : randomItem(OUTCOMES);
@@ -48,7 +44,6 @@ async function deliver(state: SimulationState): Promise<void> {
       totalRuns: batterRuns + extraRuns,
     },
   });
-
   state.seq = ball.seq;
   if (isWicket) state.wickets += 1;
   if (!isWide && !isNoBall) {
@@ -66,28 +61,40 @@ async function deliver(state: SimulationState): Promise<void> {
     state.wickets = 0;
     await prisma.match.update({ where: { id: 'demo' }, data: { currentInnings: state.innings } });
   }
-
-  // Deliveries are persisted and broadcast immediately. AI commentary runs out-of-band.
   broadcastBall('demo', ball as unknown as Record<string, unknown> & { seq: number });
   void generateBallCommentary(ball).then(async (commentary) => {
     await prisma.ball.update({ where: { id: ball.id }, data: { commentary } });
     broadcastCommentary('demo', ball.seq, commentary);
-  }).catch((error) => {
-    console.error('[ai] Ball commentary generation failed:', error instanceof Error ? error.message : error);
-  });
+  }).catch((error) => console.error('[ai] Ball commentary generation failed:', error instanceof Error ? error.message : error));
+  return ball;
 }
 
 let timer: NodeJS.Timeout | undefined;
+let simulatorState: SimulationState | undefined;
 let running = false;
+let inFlight = false;
+
 export async function startBallSimulator(): Promise<void> {
   if (running) return;
-  const state = await loadState();
+  simulatorState = await loadState();
   running = true;
   console.log('[simulator] Demo match simulator started (one delivery every 3 seconds).');
   timer = setInterval(() => {
-    void deliver(state).catch((error) => console.error('[simulator] Delivery failed:', error));
+    if (inFlight || !simulatorState) return;
+    inFlight = true;
+    void deliver(simulatorState).catch((error) => console.error('[simulator] Delivery failed:', error))
+      .finally(() => { inFlight = false; });
   }, TICK_MS);
 }
+
+export async function simulateBallNow() {
+  if (!simulatorState) simulatorState = await loadState();
+  if (inFlight) throw new Error('A delivery is already being processed.');
+  inFlight = true;
+  try { return await deliver(simulatorState); }
+  finally { inFlight = false; }
+}
+
 export function stopBallSimulator(): void {
   if (timer) clearInterval(timer);
   timer = undefined;
