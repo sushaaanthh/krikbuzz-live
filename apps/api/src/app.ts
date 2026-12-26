@@ -12,6 +12,7 @@ import { askRouter } from './routes/ask';
 export function createApp(): Express {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', 1);
   const allowedOrigins = env.CORS_ORIGIN.split(',').map((value) => value.trim().replace(/\/$/, ''));
   app.use(cors({ origin: allowedOrigins, credentials: true }));
   app.use(express.json({ limit: '1mb' }));

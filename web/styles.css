@@ -1929,3 +1929,22 @@ button {
   .telemetry-metrics { gap: 8px; }
   .metric-cell strong { font-size: 12px; }
 }
+
+
+/* Live delivery micro-interactions */
+.ball-item.is-new {
+  animation: delivery-arrive 460ms var(--ease-out) both;
+}
+@keyframes delivery-arrive {
+  0% { opacity: 0; transform: translateY(8px); background: rgba(52,211,153,.08); }
+  100% { opacity: 1; transform: translateY(0); background: transparent; }
+}
+.scoreboard-primary.impact-four {
+  box-shadow: 0 0 0 1px rgba(52,211,153,.35), 0 0 42px rgba(16,185,129,.1), inset 0 1px 0 rgba(255,255,255,.05);
+}
+.scoreboard-primary.impact-six {
+  box-shadow: 0 0 0 1px rgba(229,169,60,.45), 0 0 48px rgba(229,169,60,.13), inset 0 1px 0 rgba(255,255,255,.05);
+}
+.scoreboard-primary.impact-wicket {
+  box-shadow: 0 0 0 1px rgba(239,68,68,.4), 0 0 48px rgba(239,68,68,.12), inset 0 1px 0 rgba(255,255,255,.05);
+}

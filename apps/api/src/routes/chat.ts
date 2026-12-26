@@ -5,28 +5,24 @@ import { AppError } from '../errors/app-error';
 import { requireAuth } from '../middleware/auth';
 import { moderateChatText } from '../services/gemini';
 import { broadcastChat } from '../realtime/websocket';
+import { createRateLimit } from '../middleware/rate-limit';
 
 export const chatRouter = Router();
 const messageSchema = z.object({ text: z.string().trim().min(1).max(500) });
-const messageTimes = new Map<string, number[]>();
+const chatRateLimit = createRateLimit({
+  limit: 5,
+  windowMs: 10_000,
+  key: (request) => request.user?.id || request.ip || 'unknown',
+  code: 'CHAT_RATE_LIMITED',
+  message: 'You are sending messages too quickly. Try again shortly.',
+});
 
-function enforceRateLimit(userId: string): void {
-  const now = Date.now();
-  const recent = (messageTimes.get(userId) ?? []).filter((timestamp) => now - timestamp < 10_000);
-  if (recent.length >= 5) {
-    throw new AppError('You are sending messages too quickly. Try again shortly.', { statusCode: 429, code: 'CHAT_RATE_LIMITED' });
-  }
-  recent.push(now);
-  messageTimes.set(userId, recent);
-}
-
-chatRouter.post('/:id/chat', requireAuth, async (req, res) => {
+chatRouter.post('/:id/chat', requireAuth, chatRateLimit, async (req, res) => {
   const matchId = z.string().min(1).max(100).parse(req.params.id);
   const { text } = messageSchema.parse(req.body);
   const match = await prisma.match.findUnique({ where: { id: matchId }, select: { id: true } });
   if (!match) throw new AppError('Match not found.', { statusCode: 404, code: 'MATCH_NOT_FOUND' });
 
-  enforceRateLimit(req.user!.id);
   let moderation: { allowed: boolean; reason?: string };
   try {
     moderation = await moderateChatText(text);

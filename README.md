@@ -14,7 +14,8 @@ A real-time cricket match centre with live scores, AI commentary, over predictio
 - [x] Match list, scorecard and sequenced ball history
 - [x] Persistent demo simulator and WebSocket replay/live fan-out
 - [x] Over predictions, locking, scoring and leaderboard
-- [x] Realtime chat with rate limit and Gemini moderation
+- [x] Realtime chat with per-fan rate limiting and Gemini moderation
+- [x] IP-based rate limits for authentication and AI match questions
 - [x] Ask the Match with AI intent classification and database-grounded answers
 - [x] Non-blocking AI commentary generation
 - [x] Responsive broadcast-style web match centre with auth, scorecard, commentary, predictions, leaderboard, chat and Ask the Match
@@ -69,4 +70,4 @@ Never expose admin promotion through a public endpoint.
 Chat moderation fails closed when Gemini is unavailable. Ask the Match uses Gemini only to classify the question; numerical facts are calculated from stored deliveries. Commentary runs asynchronously after the ball is persisted and broadcast.
 
 ## Scaling
-WebSocket fan-out, rate limiting and simulator coordination are single-process. Redis pub/sub, a shared rate limiter and simulator leader election are required before horizontal scaling.
+WebSocket fan-out, rate limiting and simulator coordination are single-process. Add Redis pub/sub, a shared rate limiter and simulator leader election before horizontal scaling. Redis pub/sub, a shared rate limiter and simulator leader election are required before horizontal scaling.

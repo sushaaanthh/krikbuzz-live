@@ -3,11 +3,19 @@ import { z } from 'zod';
 import { prisma } from '../db/prisma';
 import { AppError } from '../errors/app-error';
 import { classifyMatchQuestion } from '../services/gemini';
+import { createRateLimit } from '../middleware/rate-limit';
 
 export const askRouter = Router();
+const askRateLimit = createRateLimit({
+  limit: 12,
+  windowMs: 60_000,
+  key: (request) => request.ip || request.socket.remoteAddress || 'unknown',
+  code: 'ASK_RATE_LIMITED',
+  message: 'Too many match questions. Please wait a moment before asking again.',
+});
 const askSchema = z.object({ question: z.string().trim().min(3).max(500) });
 
-askRouter.post('/:id/ask', async (req, res) => {
+askRouter.post('/:id/ask', askRateLimit, async (req, res) => {
   const matchId = z.string().min(1).max(100).parse(req.params.id);
   const { question } = askSchema.parse(req.body);
   const match = await prisma.match.findUnique({ where: { id: matchId }, select: { id: true, name: true, currentInnings: true } });

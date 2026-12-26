@@ -22,10 +22,20 @@
     return isLocalHost ? 'http://localhost:4000' : '';
   }
 
+  function readStoredUser() {
+    try {
+      const raw = localStorage.getItem('krikbuzz_user');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      localStorage.removeItem('krikbuzz_user');
+      return null;
+    }
+  }
+
   const state = {
     api: resolveInitialApiUrl(),
     token: localStorage.getItem('krikbuzz_token') || '',
-    user: JSON.parse(localStorage.getItem('krikbuzz_user') || 'null'),
+    user: readStoredUser(),
     matchId: 'demo',
     seq: 0,
     balls: [],
@@ -369,6 +379,8 @@
     if (state.balls.length > 300) state.balls = state.balls.slice(-300);
     try { localStorage.setItem(`krikbuzz_balls_${state.matchId}`, JSON.stringify(state.balls)); } catch {}
     renderBallFeed();
+    const newestBall = $('ballFeed').querySelector(`[data-seq="${ball.seq}"]`);
+    if (newestBall) newestBall.classList.add('is-new');
     renderThisOverStrip();
     applyLatestBallReadout(ball);
     void updateScorecard();
@@ -488,18 +500,28 @@
 
   function connectSocket() {
     if (!state.api) return;
-    if (state.ws) state.ws.close();
+    clearTimeout(state.retryTimer);
+    state.retryTimer = null;
+    if (state.ws) {
+      const previous = state.ws;
+      previous.onclose = null;
+      previous.onerror = null;
+      previous.close(1000, 'Replacing match connection');
+    }
+
     const scheme = state.api.startsWith('https:') ? 'wss:' : 'ws:';
     const base = state.api.replace(/^https?:/, scheme);
     const ws = new WebSocket(`${base}/ws?matchId=${encodeURIComponent(state.matchId)}&since=${state.seq}`);
     state.ws = ws;
 
     ws.onopen = () => {
+      if (state.ws !== ws) return;
       setConnection(true, 'Live · WS');
       $('feedState').textContent = 'Live stream connected';
     };
 
     ws.onmessage = (event) => {
+      if (state.ws !== ws) return;
       let message;
       try {
         message = JSON.parse(event.data);
@@ -521,12 +543,17 @@
     };
 
     ws.onclose = () => {
+      if (state.ws !== ws) return;
       setConnection(false, 'Reconnecting');
       clearTimeout(state.retryTimer);
-      state.retryTimer = setTimeout(connectSocket, 3500);
+      state.retryTimer = setTimeout(() => {
+        if (state.ws === ws && state.api) connectSocket();
+      }, 3500);
     };
 
-    ws.onerror = () => ws.close();
+    ws.onerror = () => {
+      if (state.ws === ws) ws.close();
+    };
   }
 
   function appendChat(message) {

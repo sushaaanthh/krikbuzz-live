@@ -6,8 +6,16 @@ import { prisma } from '../db/prisma';
 import { AppError } from '../errors/app-error';
 import { env } from '../config/env';
 import { requireAuth } from '../middleware/auth';
+import { createRateLimit } from '../middleware/rate-limit';
 
 export const authRouter = Router();
+const authRateLimit = createRateLimit({
+  limit: 10,
+  windowMs: 60_000,
+  key: (request) => request.ip || request.socket.remoteAddress || 'unknown',
+  code: 'AUTH_RATE_LIMITED',
+  message: 'Too many authentication attempts. Please wait before trying again.',
+});
 
 const signupSchema = z.object({
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
@@ -32,7 +40,7 @@ function publicUser(user: { id: string; name: string; email: string; role: 'fan'
   return { id: user.id, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt };
 }
 
-authRouter.post('/signup', async (req, res) => {
+authRouter.post('/signup', authRateLimit, async (req, res) => {
   const input = signupSchema.parse(req.body);
   const existing = await prisma.user.findUnique({ where: { email: input.email }, select: { id: true } });
   if (existing) {
@@ -48,7 +56,7 @@ authRouter.post('/signup', async (req, res) => {
   res.status(201).json({ token: issueToken(safeUser), user: safeUser });
 });
 
-authRouter.post('/login', async (req, res) => {
+authRouter.post('/login', authRateLimit, async (req, res) => {
   const input = loginSchema.parse(req.body);
   const user = await prisma.user.findUnique({ where: { email: input.email } });
   if (!user || !(await bcrypt.compare(input.password, user.passwordHash))) {
