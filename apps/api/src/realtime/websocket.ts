@@ -2,11 +2,7 @@ import type { Server } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
 import { prisma } from '../db/prisma';
 
-interface BallMessage {
-  type: 'ball';
-  seq: number;
-  ball: Record<string, unknown>;
-}
+interface BallMessage { type: 'ball'; seq: number; ball: Record<string, unknown> }
 interface ClientState {
   socket: WebSocket;
   matchId: string;
@@ -32,6 +28,24 @@ export function broadcastBall(matchId: string, ball: Record<string, unknown> & {
   }
 }
 
+export function broadcastCommentary(matchId: string, seq: number, commentary: string): void {
+  const room = clients.get(matchId);
+  if (!room) return;
+  const payload = JSON.stringify({ type: 'commentary', seq, commentary });
+  for (const client of room) {
+    if (client.socket.readyState === WebSocket.OPEN) client.socket.send(payload);
+  }
+}
+
+export function broadcastChat(matchId: string, chat: Record<string, unknown>): void {
+  const room = clients.get(matchId);
+  if (!room) return;
+  const payload = JSON.stringify({ type: 'chat', chat });
+  for (const client of room) {
+    if (client.socket.readyState === WebSocket.OPEN) client.socket.send(payload);
+  }
+}
+
 async function replayThenStream(client: ClientState): Promise<void> {
   let cursor = client.cursor;
   while (client.socket.readyState === WebSocket.OPEN) {
@@ -41,9 +55,8 @@ async function replayThenStream(client: ClientState): Promise<void> {
       take: 1000,
     });
     for (const ball of batch) {
-      const seq = ball.seq;
-      sendBall(client, { type: 'ball', seq, ball: ball as unknown as Record<string, unknown> });
-      cursor = seq;
+      sendBall(client, { type: 'ball', seq: ball.seq, ball: ball as unknown as Record<string, unknown> });
+      cursor = ball.seq;
     }
     if (batch.length < 1000) break;
   }
@@ -59,49 +72,32 @@ export function attachWebSocketHub(server: Server): WebSocketServer {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 });
   server.on('upgrade', (request, socket, head) => {
     let url: URL;
-    try {
-      url = new URL(request.url ?? '/', 'http://localhost');
-    } catch {
-      socket.destroy();
-      return;
-    }
-    if (url.pathname !== '/ws') {
-      socket.destroy();
-      return;
-    }
+    try { url = new URL(request.url ?? '/', 'http://localhost'); }
+    catch { socket.destroy(); return; }
+    if (url.pathname !== '/ws') { socket.destroy(); return; }
     const matchId = url.searchParams.get('matchId');
-    const sinceRaw = url.searchParams.get('since') ?? '0';
-    const since = Number(sinceRaw);
+    const since = Number(url.searchParams.get('since') ?? '0');
     if (!matchId || !Number.isSafeInteger(since) || since < 0) {
       socket.write('HTTP/1.1 400 Bad Request\r\n\r\n');
       socket.destroy();
       return;
     }
-
     wss.handleUpgrade(request, socket, head, (ws) => {
       void (async () => {
         const match = await prisma.match.findUnique({ where: { id: matchId }, select: { id: true } });
-        if (!match) {
-          ws.close(1008, 'Unknown match');
-          return;
-        }
+        if (!match) { ws.close(1008, 'Unknown match'); return; }
         const client: ClientState = { socket: ws, matchId, cursor: since, ready: false, pending: new Map() };
         const room = clients.get(matchId) ?? new Set<ClientState>();
         room.add(client);
         clients.set(matchId, room);
-        ws.on('close', () => {
+        const remove = () => {
           room.delete(client);
           if (room.size === 0) clients.delete(matchId);
-        });
-        ws.on('error', () => {
-          room.delete(client);
-          if (room.size === 0) clients.delete(matchId);
-        });
-        try {
-          await replayThenStream(client);
-        } catch {
-          ws.close(1011, 'Replay failed');
-        }
+        };
+        ws.on('close', remove);
+        ws.on('error', remove);
+        try { await replayThenStream(client); }
+        catch { ws.close(1011, 'Replay failed'); }
       })().catch(() => ws.close(1011, 'Connection setup failed'));
     });
   });

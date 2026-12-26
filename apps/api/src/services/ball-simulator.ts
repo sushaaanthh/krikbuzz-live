@@ -1,52 +1,33 @@
 import { prisma } from '../db/prisma';
-import { broadcastBall } from '../realtime/websocket';
+import { broadcastBall, broadcastCommentary } from '../realtime/websocket';
 import { scoreCompletedOver } from './prediction-scoring';
+import { generateBallCommentary } from './gemini';
 
 const BATTERS = ['Rohit Sharma', 'Shubman Gill', 'Virat Kohli', 'Suryakumar Yadav', 'KL Rahul', 'Hardik Pandya'];
 const BOWLERS = ['Mitchell Starc', 'Pat Cummins', 'Josh Hazlewood', 'Adam Zampa'];
 const OUTCOMES = [0, 0, 1, 1, 1, 2, 2, 3, 4, 4, 6];
 const TICK_MS = 3000;
+interface SimulationState { seq: number; innings: number; overNumber: number; legalBalls: number; wickets: number }
 
-interface SimulationState {
-  seq: number;
-  innings: number;
-  overNumber: number;
-  legalBalls: number;
-  wickets: number;
-}
-
-function randomItem<T>(items: readonly T[]): T {
-  return items[Math.floor(Math.random() * items.length)]!;
-}
+function randomItem<T>(items: readonly T[]): T { return items[Math.floor(Math.random() * items.length)]!; }
 
 async function loadState(): Promise<SimulationState> {
   const match = await prisma.match.findUnique({ where: { id: 'demo' } });
   if (!match) throw new Error('The demo match is missing. Run the database seed first.');
   const [lastGlobal, lastInningsBall] = await Promise.all([
     prisma.ball.findFirst({ where: { matchId: 'demo' }, orderBy: { seq: 'desc' }, select: { seq: true } }),
-    prisma.ball.findFirst({
-      where: { matchId: 'demo', innings: match.currentInnings },
-      orderBy: { seq: 'desc' },
-      select: { overNumber: true },
-    }),
+    prisma.ball.findFirst({ where: { matchId: 'demo', innings: match.currentInnings }, orderBy: { seq: 'desc' }, select: { overNumber: true } }),
   ]);
-  if (!lastInningsBall) {
-    return { seq: lastGlobal?.seq ?? 0, innings: match.currentInnings, overNumber: 1, legalBalls: 0, wickets: 0 };
-  }
-  const [currentOverBalls, wickets] = await Promise.all([
-    prisma.ball.findMany({
-      where: { matchId: 'demo', innings: match.currentInnings, overNumber: lastInningsBall.overNumber },
-      select: { extrasType: true },
-    }),
+  if (!lastInningsBall) return { seq: lastGlobal?.seq ?? 0, innings: match.currentInnings, overNumber: 1, legalBalls: 0, wickets: 0 };
+  const [overBalls, wickets] = await Promise.all([
+    prisma.ball.findMany({ where: { matchId: 'demo', innings: match.currentInnings, overNumber: lastInningsBall.overNumber }, select: { extrasType: true } }),
     prisma.ball.count({ where: { matchId: 'demo', innings: match.currentInnings, isWicket: true } }),
   ]);
-  const legalCount = currentOverBalls.filter((ball) => ball.extrasType !== 'wide' && ball.extrasType !== 'no_ball').length;
+  const legalCount = overBalls.filter((ball) => ball.extrasType !== 'wide' && ball.extrasType !== 'no_ball').length;
   return {
-    seq: lastGlobal?.seq ?? 0,
-    innings: match.currentInnings,
+    seq: lastGlobal?.seq ?? 0, innings: match.currentInnings,
     overNumber: lastInningsBall.overNumber + (legalCount >= 6 ? 1 : 0),
-    legalBalls: legalCount % 6,
-    wickets,
+    legalBalls: legalCount % 6, wickets,
   };
 }
 
@@ -57,7 +38,6 @@ async function deliver(state: SimulationState): Promise<void> {
   const isWicket = !isWide && !isNoBall && Math.random() < 0.035 && state.wickets < 10;
   const extrasType = isWide ? 'wide' : isNoBall ? 'no_ball' : null;
   const extraRuns = extrasType ? 1 : 0;
-  const totalRuns = batterRuns + extraRuns;
   const ball = await prisma.ball.create({
     data: {
       matchId: 'demo', innings: state.innings, seq: state.seq + 1,
@@ -65,7 +45,7 @@ async function deliver(state: SimulationState): Promise<void> {
       batsman: randomItem(BATTERS), bowler: randomItem(BOWLERS),
       batterRuns, extraRuns, extrasType, isWicket,
       wicketType: isWicket ? randomItem(['bowled', 'caught', 'lbw', 'run_out']) : null,
-      totalRuns,
+      totalRuns: batterRuns + extraRuns,
     },
   });
 
@@ -86,12 +66,19 @@ async function deliver(state: SimulationState): Promise<void> {
     state.wickets = 0;
     await prisma.match.update({ where: { id: 'demo' }, data: { currentInnings: state.innings } });
   }
+
+  // Deliveries are persisted and broadcast immediately. AI commentary runs out-of-band.
   broadcastBall('demo', ball as unknown as Record<string, unknown> & { seq: number });
+  void generateBallCommentary(ball).then(async (commentary) => {
+    await prisma.ball.update({ where: { id: ball.id }, data: { commentary } });
+    broadcastCommentary('demo', ball.seq, commentary);
+  }).catch((error) => {
+    console.error('[ai] Ball commentary generation failed:', error instanceof Error ? error.message : error);
+  });
 }
 
 let timer: NodeJS.Timeout | undefined;
 let running = false;
-
 export async function startBallSimulator(): Promise<void> {
   if (running) return;
   const state = await loadState();
@@ -101,7 +88,6 @@ export async function startBallSimulator(): Promise<void> {
     void deliver(state).catch((error) => console.error('[simulator] Delivery failed:', error));
   }, TICK_MS);
 }
-
 export function stopBallSimulator(): void {
   if (timer) clearInterval(timer);
   timer = undefined;

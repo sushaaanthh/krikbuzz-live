@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-Real-time cricket match centre with AI-powered commentary, predictions, fan chat and match Q&A.
+A real-time cricket match centre with AI-powered commentary, predictions, fan chat and match Q&A.
 
 ## Implemented
 
@@ -8,18 +8,17 @@ Real-time cricket match centre with AI-powered commentary, predictions, fan chat
 - [x] Express API, health and readiness endpoints
 - [x] Signup/login with bcrypt and JWT; server-side fan/admin authorization
 - [x] Match list and ball history replay endpoint
-- [x] Demo ball simulator (one delivery every 3 seconds)
-- [x] WebSocket `/ws?matchId=demo&since=<seq>` with ordered replay then live stream
-- [x] Over predictions, locking, unique per-user submission and scoring (10 exact / 3 adjacent)
-- [x] Live leaderboard API
-- [ ] Realtime fan chat, rate limiting and AI moderation
-- [ ] AI commentary and grounded Ask the Match
+- [x] Demo simulator (one delivery every 3 seconds) and WebSocket replay
+- [x] Over predictions, locking, scoring and leaderboard
+- [x] Realtime chat, 5 messages / 10 seconds rate limit and Gemini moderation
+- [x] Ask the Match with Gemini intent classification and database-derived answers
+- [x] Non-blocking Gemini ball commentary generation
 - [ ] Responsive web client
 - [ ] Redis horizontal scaling, deployment and load tests
 
 ## Environment
 
-Copy `.env.example` to `.env` and configure `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET` (at least 32 characters), `CORS_ORIGIN` and later `GEMINI_API_KEY`. Never commit secrets.
+Copy `.env.example` to `.env` and configure `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET` (at least 32 characters), `CORS_ORIGIN` and `GEMINI_API_KEY`. Never commit secrets.
 
 ## Local development
 
@@ -29,21 +28,26 @@ npm run db:generate
 npm run dev:api
 ```
 
-## API contract implemented
+## API contract
 
 - `GET /api/health` → `{ "status": "ok" }`
-- `GET /api/health/ready`
 - `POST /api/auth/signup`, `POST /api/auth/login`, `GET /api/auth/me`
 - `GET /api/matches`
 - `GET /api/matches/:id/balls?since=<seq>`
-- `POST /api/matches/:id/predictions` with `{ innings, over, bucket }`
+- `POST /api/matches/:id/predictions`
 - `GET /api/matches/:id/leaderboard`
-- WebSocket `/ws?matchId=<id>&since=<seq>` emits sequenced ball messages.
+- `POST /api/matches/:id/chat`, `GET /api/matches/:id/chat`
+- `POST /api/matches/:id/ask`
+- WebSocket `/ws?matchId=<id>&since=<seq>` emits ball, chat and commentary events.
+
+## AI safety and grounding
+
+Chat moderation fails closed if Gemini is unavailable: the message is neither persisted nor broadcast. Ask the Match uses Gemini only to classify the question into a fixed set of supported intents; all numeric facts and answer text are computed from persisted ball records. Unsupported questions are explicitly refused. Ball commentary runs asynchronously after each delivery has already been persisted and broadcast.
 
 ## Reconnection design
 
-A WebSocket client is registered before replay begins. Live deliveries received during replay are buffered. Persisted balls are sent in ascending sequence batches, then buffered events above the replay cursor are flushed before switching to live delivery.
+The WebSocket client joins its match room before replay begins. Live balls arriving during replay are buffered. Persisted balls are sent in ascending sequence batches, then buffered events above the replay cursor are flushed before switching to live delivery.
 
 ## Scaling note
 
-Current fan-out and simulator coordination are single-process. Redis pub/sub and cross-instance simulator leadership are required before horizontally scaling the API.
+WebSocket fan-out, chat rate limiting and simulator coordination are currently single-process. Redis pub/sub, shared rate-limit storage and cross-instance simulator leadership are required before horizontal scaling.
