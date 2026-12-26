@@ -86,9 +86,7 @@ export function attachWebSocketHub(server: Server): WebSocketServer {
     const matchId = url.searchParams.get('matchId');
     const since = Number(url.searchParams.get('since') ?? '0');
     if (!matchId || !Number.isSafeInteger(since) || since < 0) {
-      socket.write('HTTP/1.1 400 Bad Request\r
-\r
-');
+      socket.write('HTTP/1.1 400 Bad Request\r\n\r\n');
       socket.destroy();
       return;
     }
