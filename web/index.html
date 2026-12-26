@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080b10">
+  <meta name="description" content="Krikbuzz Live — follow every delivery, predict the next over, and talk cricket with fans in real time.">
+  <title>Krikbuzz Live — Every ball. Every moment.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./config.js"></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Krikbuzz Live home"><span class="brand-mark">K</span><span>KRIK<span class="brand-accent">BUZZ</span><small>LIVE CRICKET CENTRE</small></span></a>
+    <nav class="main-nav"><a class="active" href="#live">Live match</a><a href="#predictions">Predictions</a><a href="#leaderboard">Leaderboard</a></nav>
+    <div class="top-actions"><span class="connection" id="connection"><i></i><span>Connecting</span></span><button class="btn btn-ghost" id="settingsBtn" aria-label="Connection settings">⚙</button><button class="btn btn-primary" id="authBtn">Sign in</button></div>
+  </header>
+  <main class="shell">
+    <section class="intro"><div><div class="eyebrow"><span class="live-dot"></span> THE GAME, AS IT HAPPENS</div><h1>Every ball.<br><span>Every moment.</span></h1><p>Live scores, smart predictions and the pulse of the crowd — all in one place.</p></div><div class="intro-side"><div class="date-chip" id="todayLabel">MATCH CENTRE / LIVE</div><div class="intro-stat"><strong id="matchCount">—</strong><span>matches tracked</span></div></div></section>
+    <section class="match-layout" id="live">
+      <div class="main-column">
+        <div class="section-heading"><div><span class="kicker">ON THE FIELD</span><h2>Live match centre</h2></div><select id="matchSelect" aria-label="Select match"><option value="demo">India vs Australia — Demo T20</option></select></div>
+        <article class="score-card">
+          <div class="score-card-top"><span class="live-pill"><i></i> LIVE</span><span class="match-format">T20 · INNINGS <b id="inningsNo">1</b></span><span class="match-id" id="matchId">MATCH / DEMO</span></div>
+          <div class="teams-score">
+            <div class="team"><div class="team-flag india">IND</div><div><strong>India</strong><small>Batting</small></div></div>
+            <div class="score-centre"><div class="score-line"><strong id="score">0/0</strong><span id="overs">0.0 OV</span></div><div class="run-rate">RUN RATE <b id="runRate">0.00</b></div></div>
+            <div class="team team-right"><div><strong>Australia</strong><small>Bowling</small></div><div class="team-flag aus">AUS</div></div>
+          </div>
+          <div class="score-card-bottom"><span>LIVE SCORE</span><span id="matchStatus">Waiting for deliveries</span></div>
+        </article>
+        <div class="stats-row"><div class="stat-card"><span>LAST BALL</span><strong id="lastBall">—</strong><small id="lastBallNote">Awaiting delivery</small></div><div class="stat-card"><span>BOUNDARIES</span><strong id="boundaries">0 <em>×4</em> / 0 <em>×6</em></strong><small>Fours / Sixes</small></div><div class="stat-card"><span>WICKETS</span><strong id="wicketCount">0</strong><small>In current innings</small></div></div>
+        <section class="panel ball-panel"><div class="panel-heading"><div><span class="kicker">BALL BY BALL</span><h3>Commentary</h3></div><span class="subtle" id="feedState">Waiting for live feed</span></div><div class="ball-feed" id="ballFeed"><div class="empty-state"><span class="empty-icon">◉</span><strong>Waiting for the first delivery</strong><p>Live commentary will appear here.</p></div></div></section>
+        <section class="panel ask-panel"><div class="panel-heading"><div><span class="kicker">MATCH INTELLIGENCE</span><h3>Ask the match</h3></div><span class="ai-tag">✦ AI POWERED</span></div><form id="askForm" class="ask-form"><input id="askInput" maxlength="500" placeholder="Who is the top scorer? What's the current run rate?" autocomplete="off"><button class="btn btn-primary" type="submit">Ask <span>↗</span></button></form><div class="ask-answer" id="askAnswer">Ask about the current score, wickets, overs, run rate, latest delivery or top scorer.</div></section>
+      </div>
+      <aside class="side-column">
+        <section class="panel prediction-panel" id="predictions"><div class="panel-heading"><div><span class="kicker">MAKE YOUR CALL</span><h3>Over predictor</h3></div><span class="points-tag">+10 PTS</span></div><p class="panel-copy">How many runs will India score in the next over?</p><div class="prediction-meta"><span>INNINGS <b id="predictionInnings">1</b></span><span>NEXT OVER <b id="nextOver">1</b></span></div><div class="prediction-options"><button class="prediction-option" data-bucket="0-5"><strong>0–5</strong><small>Quiet over</small></button><button class="prediction-option" data-bucket="6-10"><strong>6–10</strong><small>Building</small></button><button class="prediction-option" data-bucket="11+"><strong>11+</strong><small>Big over</small></button></div><button class="btn btn-primary btn-block" id="submitPrediction" disabled>Lock prediction <span>↗</span></button><div class="prediction-feedback" id="predictionFeedback">Sign in to make your prediction.</div><div class="divider"></div><div class="how-score"><span>SCORING</span><p><b>10 points</b> for exact · <b>3 points</b> for adjacent</p></div></section>
+        <section class="panel leaderboard-panel" id="leaderboard"><div class="panel-heading"><div><span class="kicker">FAN RANKINGS</span><h3>Leaderboard</h3></div><span class="trophy">♜</span></div><div class="leaderboard-list" id="leaderboardList"><div class="empty-mini">Sign in and make predictions to climb the leaderboard.</div></div><button class="text-button" id="refreshLeaderboard">Refresh rankings ↗</button></section>
+        <section class="panel chat-panel"><div class="panel-heading"><div><span class="kicker">THE STANDS</span><h3>Fan chat</h3></div><span class="online-count"><i></i> LIVE</span></div><div class="chat-messages" id="chatMessages"><div class="empty-mini">Join the conversation. Keep it respectful.</div></div><form class="chat-form" id="chatForm"><input id="chatInput" maxlength="500" placeholder="Say something about the game…" autocomplete="off"><button type="submit" aria-label="Send message">↑</button></form><small class="chat-note">Messages are moderated by AI.</small></section>
+      </aside>
+    </section>
+    <footer><a class="brand footer-brand" href="#"><span class="brand-mark">K</span><span>KRIK<span class="brand-accent">BUZZ</span><small>LIVE CRICKET CENTRE</small></span></a><span>Made for the love of the game.</span><span id="apiFootnote">API endpoint not configured</span></footer>
+  </main>
+  <dialog id="authDialog" class="modal"><form method="dialog" class="modal-close"><button aria-label="Close">×</button></form><div class="modal-content"><span class="kicker">WELCOME TO THE STANDS</span><h2 id="authTitle">Sign in</h2><p id="authDescription">Get in the game. Make predictions and climb the leaderboard.</p><form id="authForm" class="stack-form"><label id="nameField" class="hidden">Your name<input id="authName" maxlength="80" autocomplete="name"></label><label>Email address<input id="authEmail" type="email" required autocomplete="email"></label><label>Password<input id="authPassword" type="password" required minlength="8" maxlength="128" autocomplete="current-password"></label><button class="btn btn-primary btn-block" type="submit" id="authSubmit">Sign in</button></form><div class="auth-error" id="authError"></div><button class="text-button" id="toggleAuth">New here? Create an account</button></div></dialog>
+  <dialog id="settingsDialog" class="modal"><form method="dialog" class="modal-close"><button aria-label="Close">×</button></form><div class="modal-content"><span class="kicker">CONNECTION</span><h2>API settings</h2><p>Enter the public URL of your deployed Krikbuzz API. For local development, use http://localhost:4000.</p><form id="settingsForm" class="stack-form"><label>API base URL<input id="apiUrlInput" type="url" placeholder="https://your-api.example.com"></label><button class="btn btn-primary btn-block" type="submit">Save connection</button></form><div class="auth-error" id="settingsError"></div></div></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="./app.js"></script>
+</body>
+</html>

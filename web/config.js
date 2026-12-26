@@ -1,0 +1,1 @@
+window.KRIKBUZZ_CONFIG = window.KRIKBUZZ_CONFIG || { apiBaseUrl: "" };
