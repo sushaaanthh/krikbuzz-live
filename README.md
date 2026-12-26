@@ -4,37 +4,30 @@ A real-time cricket match centre with AI-powered commentary, predictions, fan ch
 
 ## Stack
 
-- Next.js frontend (implementation phase pending)
 - Node.js, Express 5 and TypeScript API
-- PostgreSQL on Supabase, Prisma 7 with the PostgreSQL adapter
+- PostgreSQL on Supabase, Prisma 7 with PostgreSQL adapter
 - Standard WebSockets for live ball delivery
-- Gemini for AI features (later phase)
+- Next.js frontend (implementation phase pending)
+- Gemini AI (implementation phase pending)
 
-## Current implementation status
+## Implemented
 
-- [x] Supabase PostgreSQL schema and demo match provisioned
-- [x] Express API foundation and health endpoints
-- [x] Email/password signup and login with bcrypt and JWT
-- [x] Server-side fan/admin role claims and middleware
-- [x] Match listing and sequenced ball history endpoint
-- [ ] Live ball simulator and WebSocket replay/fan-out
-- [ ] Predictions and leaderboard
-- [ ] Realtime fan chat and moderation
+- [x] Supabase schema and seeded `demo` match
+- [x] Express API and health/readiness endpoints
+- [x] Signup/login with bcrypt and JWT
+- [x] Server-enforced fan/admin authorization middleware
+- [x] Match list and ball history replay endpoint
+- [x] Demo ball simulator (one delivery every 3 seconds)
+- [x] WebSocket `/ws?matchId=demo&since=<seq>` with ordered replay then live stream
+- [ ] Predictions, scoring and leaderboard
+- [ ] Realtime chat, rate limiting and AI moderation
 - [ ] AI commentary and grounded Ask the Match
 - [ ] Responsive web client
-- [ ] Deployment and contract/integration tests
+- [ ] Production deployment and load tests
 
 ## Environment
 
-Copy `.env.example` to `.env` and configure:
-
-- `DATABASE_URL`: Supabase PostgreSQL runtime connection string.
-- `DIRECT_URL`: direct database connection for Prisma migrations.
-- `JWT_SECRET`: random secret of at least 32 characters.
-- `CORS_ORIGIN`: comma-separated allowed frontend origins.
-- `GEMINI_API_KEY`: added in the AI phase.
-
-Never commit `.env`, database passwords, JWT secrets or AI keys.
+Copy `.env.example` to `.env` and configure `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET` (at least 32 characters), `CORS_ORIGIN` and later `GEMINI_API_KEY`. Never commit secrets.
 
 ## Local development
 
@@ -44,23 +37,25 @@ npm run db:generate
 npm run dev:api
 ```
 
-API defaults to port 4000. Health: `GET /api/health`.
+The API defaults to port 4000. The demo simulator runs inside the API process and persists every delivery in PostgreSQL. Keep exactly one simulator-enabled API instance until Redis-backed leader coordination is added.
 
-## API implemented so far
+## API contract implemented
 
-- `GET /api/health`
-- `GET /api/health/ready`
-- `POST /api/auth/signup` — `{ "email", "password", "name" }`
-- `POST /api/auth/login` — `{ "email", "password" }`
-- `GET /api/auth/me` — Bearer token required
+- `GET /api/health` → `{ "status": "ok" }`
+- `GET /api/health/ready` → database readiness
+- `POST /api/auth/signup` → `{ email, password, name }`
+- `POST /api/auth/login` → `{ email, password }`
+- `GET /api/auth/me` → authenticated profile
 - `GET /api/matches`
 - `GET /api/matches/:id/balls?since=<seq>`
+- WebSocket `/ws?matchId=<id>&since=<seq>` emits `{ "type": "ball", "seq": number, "ball": {...} }`
 
-Signup always creates a `fan`. Admin privileges are never accepted from public request bodies; promote an administrator through a controlled database operation.
+Signup always creates a fan. Promote admins only through a trusted database operation; never accept role from public signup input.
 
-## Security notes
+## Reconnection design
 
-- Passwords are stored as bcrypt hashes.
-- JWT secret is server-only and must be unique in production.
-- All five Supabase public tables have Row Level Security enabled with no public policies; database access is intended to occur through the trusted API server.
-- Use HTTPS in production and configure an exact CORS allowlist.
+A WebSocket client is registered in its match room before replay begins. Live deliveries received during replay are buffered. The server reads persisted balls in ascending sequence batches, sends them first, then flushes buffered events above the replay cursor before switching the connection to live delivery. The unique database constraint on `(match_id, seq)` prevents duplicate sequence numbers.
+
+## Scaling note
+
+The current WebSocket fan-out is single-process. Redis pub/sub and cross-instance simulator leadership are planned before horizontal scaling. Do not run multiple simulator instances against the same demo match until leader coordination is implemented.
