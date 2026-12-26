@@ -658,13 +658,9 @@
 
   async function refreshAll() {
     if (!state.api) {
-      setConnection(false, 'No API URL');
+      setConnection(false, 'Preview mode');
       $('feedState').textContent = 'API URL not configured';
-      showSetupBanner(
-        true,
-        'Configure your backend API URL',
-        'Set your deployed Render API URL (or http://localhost:4000 locally) in connection settings.',
-      );
+      $('feedState').textContent = 'Match preview';
       return;
     }
 
@@ -676,13 +672,9 @@
       await Promise.all([updateScorecard(), loadHistory(), loadChat(), loadLeaderboard()]);
       connectSocket();
     } catch (error) {
-      setConnection(false, 'API unreachable');
-      $('feedState').textContent = 'API unavailable';
-      showSetupBanner(
-        true,
-        'Unable to reach the Krikbuzz API',
-        `${error.message}. Verify your backend server is live or update the endpoint in settings.`,
-      );
+      setConnection(false, 'Preview mode');
+      $('feedState').textContent = 'Match preview';
+      $('feedState').textContent = 'Match preview';
     }
   }
 
@@ -723,35 +715,6 @@
   });
 
   // Settings dialog
-  function openSettings() {
-    $('apiUrlInput').value = state.api || 'http://localhost:4000';
-    $('settingsError').textContent = '';
-    $('settingsDialog').showModal();
-  }
-  $('settingsBtn').addEventListener('click', openSettings);
-  $('bannerSettingsBtn').addEventListener('click', openSettings);
-  $('footerSettingsBtn').addEventListener('click', openSettings);
-  $('closeSettingsDialog').addEventListener('click', () => $('settingsDialog').close());
-
-  $('resetApiUrlBtn').addEventListener('click', () => {
-    localStorage.removeItem('krikbuzz_api');
-    state.api = resolveInitialApiUrl();
-    $('settingsDialog').close();
-    refreshAll();
-  });
-
-  $('settingsForm').addEventListener('submit', (event) => {
-    event.preventDefault();
-    const value = $('apiUrlInput').value.trim().replace(/\/$/, '');
-    if (!/^https?:\/\//i.test(value)) {
-      $('settingsError').textContent = 'Enter a valid http:// or https:// API URL.';
-      return;
-    }
-    state.api = value;
-    localStorage.setItem('krikbuzz_api', value);
-    $('settingsDialog').close();
-    refreshAll();
-  });
 
   // Auth dialog
   let signupMode = false;
