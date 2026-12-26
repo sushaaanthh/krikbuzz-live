@@ -25,7 +25,7 @@ A real-time cricket match centre with live scores, AI commentary, over predictio
 - [ ] Production API provisioning, Redis multi-instance support and browser end-to-end tests
 
 ## Environment
-Copy `.env.example` to `.env`. Configure `DATABASE_URL`, `DIRECT_URL`, a random `JWT_SECRET` (at least 32 characters), `CORS_ORIGIN` and `GEMINI_API_KEY`. Never commit `.env`.
+Copy `.env.example` to `.env`. Configure `DATABASE_URL`, `DIRECT_URL`, a random `JWT_SECRET` (at least 32 characters), `CORS_ORIGIN` and `GEMINI_API_KEY`. Never commit `.env`. The dependency lockfile pins patched versions of the Prisma CLI's transitive `effect` and `mysql2` packages; CI runs `npm audit --audit-level=high`.
 
 For the frontend, use the Settings control or `web/config.js` to set the public API URL. Never put database credentials, JWT secrets or Gemini keys in frontend configuration.
 
