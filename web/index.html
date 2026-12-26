@@ -1,393 +1,50 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#090c0a">
-  <meta name="color-scheme" content="dark">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Krikbuzz Live — Real-Time Cricket Match Centre">
-  <meta property="og:description" content="Follow every delivery, predict the next over, and join the live cricket conversation.">
-  <meta property="og:url" content="https://krikbuzz-live-web-chi.vercel.app/">
-  <link rel="canonical" href="https://krikbuzz-live-web-chi.vercel.app/">
-  <meta name="twitter:card" content="summary">
-  <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="apple-touch-icon" href="./icons/icon.svg">
-  <meta name="description" content="Krikbuzz Live — broadcast-grade live cricket scoreboard, ball-by-ball commentary, over predictions, fan chat, and AI match intelligence.">
-  <title>Krikbuzz Live — Real-Time Cricket Match Centre</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%2310b981'/%3E%3Cpath d='M11 9v18M18 9v18M25 9v18M9 11.5h18' stroke='%2307110c' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css">
-  <script type="application/ld+json">
-    {"@context":"https://schema.org","@type":"WebApplication","name":"Krikbuzz Live","url":"https://krikbuzz-live-web-chi.vercel.app/","applicationCategory":"SportsApplication","operatingSystem":"Any","description":"Live cricket scores, ball-by-ball commentary, predictions, fan chat and AI match intelligence."}
-  </script>
-  <script src="./config.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090909"><meta name="color-scheme" content="dark">
+<meta name="description" content="Krikbuzz Live — a sharper way to follow every ball. Live cricket scores, match intelligence, predictions and fan conversation.">
+<meta property="og:type" content="website"><meta property="og:title" content="Krikbuzz Live — Every Ball Matters"><meta property="og:description" content="A modern cricket match centre for every moment of the game."><meta property="og:url" content="https://krikbuzz-live-web-chi.vercel.app/"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://krikbuzz-live-web-chi.vercel.app/"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icons/icon.svg">
+<title>Krikbuzz Live — Every Ball Matters</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%23f4f4f0'/%3E%3Cpath d='M11 8v20M18 8v20M25 8v20M9 11h18' stroke='%23090909' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css"><script src="./config.js"></script>
 </head>
-<body class="preloading">\n  <div class="match-intro" id="matchIntro" aria-label="Krikbuzz Live intro animation" role="presentation">\n    <div class="intro-noise"></div><div class="intro-wordmark">KRIKBUZZ<span> / LIVE</span></div>\n    <div class="intro-arena"><div class="intro-pitch"></div><div class="intro-stumps"></div><div class="intro-bat"></div><div class="intro-ball"><i></i></div><div class="intro-impact"></div></div>\n    <div class="intro-caption"><span>THE GAME, IN REAL TIME.</span><b>01 — EVERY BALL MATTERS</b></div>\n    <div class="intro-progress"><i></i></div>\n  </div>
-  <a class="skip-link" href="#live">Skip to match centre</a>
-
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="#live" aria-label="Krikbuzz Live home">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <path d="M7 4v16M12 4v16M17 4v16M5.5 6.5h13" />
-          </svg>
-        </span>
-        <span class="brand-text">
-          <span class="brand-title">KRIK<span>BUZZ</span></span>
-          <small>MATCH CENTRE</small>
-        </span>
-      </a>
-
-      <nav class="main-nav" aria-label="Primary navigation">
-        <a class="active" href="#live">Scoreboard</a>
-        <a href="#commentary-section">Commentary</a>
-        <a href="#predictions">Predictor</a>
-        <a href="#leaderboard">Standings</a>
-        <a href="#chat-section">Stands</a>
-      </nav>
-
-      <div class="top-actions">
-        <div class="match-picker-wrap">
-          <label class="sr-only" for="matchSelect">Select match</label>
-          <select id="matchSelect" aria-label="Select match">
-            <option value="demo">India vs Australia — Demo T20</option>
-          </select>
-        </div>
-
-        </span>
-
-        <button class="btn btn-tonal hidden" id="simulateBtn" type="button" title="Simulate next delivery (Admin)">
-          + Bowl ball
-        </button>
-
-        <button class="btn btn-primary" id="authBtn" type="button">Sign in</button>
-
-        <button class="btn btn-icon mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Toggle navigation menu" aria-expanded="false">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <path d="M4 7h16M4 12h16M4 17h16" />
-          </svg>
-        </button>
-      </div>
-    </div>
-
-    <div class="mobile-drawer hidden" id="mobileDrawer">
-      <a href="#live">Scoreboard</a>
-      <a href="#commentary-section">Commentary</a>
-      <a href="#predictions">Over Predictor</a>
-      <a href="#leaderboard">Standings</a>
-      <a href="#chat-section">Fan Stands</a>
-    </div>
-  </header>
-
-  <main class="shell">
-    <!-- Connection Setup Banner (shown only when API is unreachable or unconfigured) -->
-    
-
-            <div class="score-readout">
-              <div class="score-digits">
-                <strong class="mono" id="score">0/0</strong>
-                <span class="overs-badge mono" id="overs">0.0 OV</span>
-              </div>
-              <div class="rate-strip">
-                <span>CRR <b class="mono" id="runRate">0.00</b></span>
-                <span class="dot-sep" aria-hidden="true">·</span>
-                <span>PROJ (20 OV) <b class="mono" id="projectedScore">—</b></span>
-              </div>
-            </div>
-
-            <div class="team-block team-block-right" id="teamBBlock">
-              <div>
-                <strong id="teamBName">Australia</strong>
-                <small id="teamBRole">Bowling</small>
-              </div>
-              <div class="team-crest crest-b" id="teamBCrest" aria-hidden="true">AUS</div>
-            </div>
-          </div>
-
-          <div class="telemetry-bar">
-            <div class="telemetry-item">
-              <span class="telemetry-label">THIS OVER</span>
-              <div class="over-balls" id="thisOverStrip" aria-label="Deliveries in current over">
-                <span class="ball-chip muted">•</span>
-              </div>
-            </div>
-            <div class="telemetry-metrics">
-              <div class="metric-cell">
-                <span>BOUNDARIES</span>
-                <strong class="mono" id="boundaries">0 <em>×4</em> · 0 <em>×6</em></strong>
-              </div>
-              <div class="metric-cell">
-                <span>WICKETS</span>
-                <strong class="mono" id="wicketCount">0</strong>
-              </div>
-              <div class="metric-cell">
-                <span>EXTRAS</span>
-                <strong class="mono" id="extrasCount">0</strong>
-              </div>
-              <div class="metric-cell">
-                <span>LAST BALL</span>
-                <strong class="mono" id="lastBall">—</strong>
-              </div>
-            </div>
-          </div>
-
-          <div class="last-ball-banner">
-            <span class="kicker">LATEST ACTION</span>
-            <p id="lastBallNote">Awaiting first delivery from the middle.</p>
-          </div>
-        </article>
-
-        <aside class="scoreboard-momentum" aria-label="Over-by-over run momentum">
-          <div class="momentum-head">
-            <div>
-              <span class="kicker">INNINGS PULSE</span>
-              <h2>Over Momentum</h2>
-            </div>
-            <span class="mono subtle" id="momentumSummary">0 overs</span>
-          </div>
-          <div class="momentum-chart" id="momentumChart" role="img" aria-label="Runs scored per over">
-            <div class="momentum-empty">Manhattan bars appear once overs are bowled.</div>
-          </div>
-          <div class="momentum-legend">
-            <span><i class="legend-swatch swatch-normal"></i> Runs/over</span>
-            <span><i class="legend-swatch swatch-big"></i> 11+ over</span>
-            <span><i class="legend-swatch swatch-wicket"></i> Wicket</span>
-          </div>
-        </aside>
-      </div>
-    </section>
-
-    <!-- Main Two-Column Match Centre -->
-    <section class="workspace-grid" id="commentary-section">
-      <div class="primary-column">
-        <!-- Commentary & Full Scorecard Switcher -->
-        <section class="surface-card feed-card">
-          <div class="card-header">
-            <div class="tab-group" role="tablist" aria-label="Match centre view">
-              <button class="tab-btn active" id="tabCommentary" role="tab" aria-selected="true" aria-controls="panelCommentary" type="button">
-                Commentary
-              </button>
-              <button class="tab-btn" id="tabScorecard" role="tab" aria-selected="false" aria-controls="panelScorecard" type="button">
-                Scorecard
-              </button>
-            </div>
-            <div class="feed-controls">
-              <div class="filter-pills" id="ballFilters" aria-label="Filter commentary">
-                <button class="filter-pill active" data-filter="all" type="button">All</button>
-                <button class="filter-pill" data-filter="boundary" type="button">4s &amp; 6s</button>
-                <button class="filter-pill" data-filter="wicket" type="button">Wickets</button>
-              </div>
-              <span class="subtle mono" id="feedState">Waiting for live feed</span>
-            </div>
-          </div>
-
-          <div id="panelCommentary" role="tabpanel" aria-labelledby="tabCommentary">
-            <div class="ball-feed" id="ballFeed">
-              <div class="empty-state">
-                <span class="empty-glyph" aria-hidden="true">◉</span>
-                <strong>Waiting for the first delivery</strong>
-                <p>Ball-by-ball telemetry and AI commentary will stream here live.</p>
-              </div>
-            </div>
-          </div>
-
-          <div id="panelScorecard" class="hidden" role="tabpanel" aria-labelledby="tabScorecard">
-            <div class="scorecard-innings-tabs" id="scorecardInningsTabs"></div>
-            <div class="scorecard-tables" id="scorecardTables">
-              <div class="empty-state">
-                <span class="empty-glyph" aria-hidden="true">◫</span>
-                <strong>No innings data yet</strong>
-                <p>Batting and bowling figures populate as balls are bowled.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- AI Match Intelligence -->
-        <section class="surface-card ask-card" aria-label="Ask the Match AI">
-          <div class="card-header">
-            <div>
-              <span class="kicker">MATCH INTELLIGENCE</span>
-              <h2>Ask the Match</h2>
-            </div>
-            <span class="badge-emerald">AI GROUNDED</span>
-          </div>
-          <p class="card-lead">Query live score, wickets, overs, run rate, latest ball, or top scorer—verified against persisted match data.</p>
-          <div class="quick-prompts" aria-label="Suggested match questions">
-            <button class="prompt-chip" type="button" data-question="Who is the top scorer?">Top scorer?</button>
-            <button class="prompt-chip" type="button" data-question="What is the current score?">Current score?</button>
-            <button class="prompt-chip" type="button" data-question="What is the current run rate?">Run rate?</button>
-            <button class="prompt-chip" type="button" data-question="What happened on the latest ball?">Latest delivery?</button>
-          </div>
-          <form id="askForm" class="ask-form">
-            <label class="sr-only" for="askInput">Ask a question about the match</label>
-            <input id="askInput" maxlength="500" placeholder="Ask who is top scorer, current run rate, overs bowled…" autocomplete="off">
-            <button class="btn btn-primary" type="submit" id="askSubmit">Ask AI</button>
-          </form>
-          <div class="ask-answer" id="askAnswer" role="status" aria-live="polite">
-            Ask a question above or pick a quick prompt.
-          </div>
-        </section>
-      </div>
-
-      <!-- Engagement Rail -->
-      <aside class="rail-column">
-        <!-- Over Predictor -->
-        <section class="surface-card predictor-card" id="predictions">
-          <div class="card-header">
-            <div>
-              <span class="kicker">OVER PREDICTOR</span>
-              <h2>Call the Next Over</h2>
-            </div>
-            <span class="badge-gold mono">+10 PTS</span>
-          </div>
-
-          <p class="card-lead" id="predictorPrompt">How many runs will be scored in the upcoming over?</p>
-
-          <div class="predictor-target">
-            <div>
-              <span>INNINGS</span>
-              <strong class="mono" id="predictionInnings">1</strong>
-            </div>
-            <div>
-              <span>TARGET OVER</span>
-              <strong class="mono" id="nextOver">1</strong>
-            </div>
-            <div>
-              <span>EXACT / ADJ</span>
-              <strong class="mono">10 / 3</strong>
-            </div>
-          </div>
-
-          <div class="prediction-options" role="radiogroup" aria-label="Predicted runs in next over">
-            <button class="prediction-option" data-bucket="0-5" type="button" role="radio" aria-checked="false">
-              <strong class="mono">0–5</strong>
-              <small>Tight spell</small>
-            </button>
-            <button class="prediction-option" data-bucket="6-10" type="button" role="radio" aria-checked="false">
-              <strong class="mono">6–10</strong>
-              <small>Rotating strike</small>
-            </button>
-            <button class="prediction-option" data-bucket="11+" type="button" role="radio" aria-checked="false">
-              <strong class="mono">11+</strong>
-              <small>Boundary blitz</small>
-            </button>
-          </div>
-
-          <button class="btn btn-primary btn-block" id="submitPrediction" type="button" disabled>
-            Lock prediction
-          </button>
-
-          <div class="prediction-feedback" id="predictionFeedback" role="status" aria-live="polite">
-            Sign in to lock your prediction before the over begins.
-          </div>
-
-          <div class="my-picks hidden" id="myPicksWrap">
-            <span class="kicker">YOUR LOCKED PICKS</span>
-            <div class="my-picks-list" id="myPicksList"></div>
-          </div>
-        </section>
-
-        <!-- Leaderboard -->
-        <section class="surface-card leaderboard-card" id="leaderboard">
-          <div class="card-header">
-            <div>
-              <span class="kicker">FAN STANDINGS</span>
-              <h2>Leaderboard</h2>
-            </div>
-            <button class="btn btn-ghost-sm" id="refreshLeaderboard" type="button">Refresh</button>
-          </div>
-
-          <div class="leaderboard-list" id="leaderboardList">
-            <div class="empty-mini">Sign in and lock over predictions to climb the match standings.</div>
-          </div>
-        </section>
-
-        <!-- Moderated Fan Chat -->
-        <section class="surface-card chat-card" id="chat-section">
-          <div class="card-header">
-            <div>
-              <span class="kicker">THE STANDS</span>
-              <h2>Live Fan Chat</h2>
-            </div>
-            <span class="live-chat-pill"><i aria-hidden="true"></i> AI MODERATED</span>
-          </div>
-
-          <div class="chat-messages" id="chatMessages" aria-live="polite">
-            <div class="empty-mini">Join the match thread. Keep banter cricket-focused.</div>
-          </div>
-
-          <form class="chat-form" id="chatForm">
-            <label class="sr-only" for="chatInput">Send a message to fan chat</label>
-            <input id="chatInput" maxlength="500" placeholder="Sign in to join the chat…" autocomplete="off">
-            <button class="btn btn-primary" type="submit" id="chatSubmit" aria-label="Send chat message">Send</button>
-          </form>
-        </section>
-      </aside>
-    </section>
-
-    <footer class="site-footer">
-      <div class="footer-brand">
-        <strong>KRIKBUZZ LIVE</strong>
-        <span>Real-time cricket telemetry, predictions &amp; AI commentary.</span>
-      </div>
-      <div class="footer-meta"><span class="mono">THE GAME, IN REAL TIME.</span></div>
-    </footer>
-  </main>
-
-  <!-- Auth Dialog -->
-  <dialog id="authDialog" class="modal" aria-labelledby="authTitle">
-    <div class="modal-head">
-      <span class="kicker">PAVILION PASS</span>
-      <button class="modal-close-btn" id="closeAuthDialog" type="button" aria-label="Close sign in dialog">×</button>
-    </div>
-    <div class="modal-body">
-      <h2 id="authTitle">Sign in</h2>
-      <p id="authDescription">Enter the stands to predict upcoming overs, earn leaderboard points, and chat live.</p>
-      <form id="authForm" class="stack-form">
-        <label id="nameField" class="hidden">
-          <span>Display name</span>
-          <input id="authName" maxlength="80" autocomplete="name" placeholder="Virat Fan">
-        </label>
-        <label>
-          <span>Email address</span>
-          <input id="authEmail" type="email" required autocomplete="email" placeholder="you@example.com">
-        </label>
-        <label>
-          <span>Password</span>
-          <input id="authPassword" type="password" required minlength="8" maxlength="128" autocomplete="current-password" placeholder="At least 8 characters">
-        </label>
-        <button class="btn btn-primary btn-block" type="submit" id="authSubmit">Sign in</button>
-      </form>
-      <div class="form-error" id="authError" role="alert"></div>
-      <button class="link-btn modal-switch" id="toggleAuth" type="button">New here? Create a fan account</button>
-    </div>
-  </dialog>
-
-  
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js"></script>
-  <script>
-    (() => {
-      const intro = document.getElementById('matchIntro');
-      if (!intro) return;
-      let finished = false;
-      const finish = () => {
-        if (finished) return;
-        finished = true;
-        intro.classList.add('intro-exit');
-        document.body.classList.remove('preloading');
-        window.setTimeout(() => intro.remove(), 900);
-      };
-      window.addEventListener('load', () => window.setTimeout(finish, 3300), { once: true });
-      window.setTimeout(finish, 5600);
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) window.setTimeout(finish, 500);
-    })();
-  </script>
-</body>
-</html>
+<body class="preloading">
+<div class="match-intro" id="matchIntro" aria-label="Krikbuzz Live intro animation"><div class="intro-wordmark">KRIKBUZZ<span> / LIVE</span></div><div class="intro-arena"><div class="intro-bat"></div><div class="intro-ball"></div><div class="intro-impact"></div></div><div class="intro-caption">THE GAME, IN REAL TIME.</div><div class="intro-progress"><i></i></div></div>
+<a class="skip-link" href="#live">Skip to match centre</a>
+<header class="topbar"><div class="topbar-inner">
+<a class="brand" href="#live"><span class="brand-mark">K</span><span class="brand-text"><span class="brand-title">KRIKBUZZ</span><small>LIVE MATCH CENTRE</small></span></a>
+<nav class="main-nav" aria-label="Primary navigation"><a class="active" href="#live">Match centre</a><a href="#commentary-section">Commentary</a><a href="#predictions">Predictor</a><a href="#leaderboard">Leaderboard</a></nav>
+<div class="top-actions"><label class="sr-only" for="matchSelect">Select match</label><select id="matchSelect" aria-label="Select match"><option value="demo">India vs Australia — Demo T20</option></select><button class="btn btn-primary" id="authBtn" type="button">Sign in</button><button class="btn btn-icon mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Toggle navigation menu" aria-expanded="false">☰</button><button class="hidden" id="simulateBtn" type="button">Bowl ball</button></div>
+</div><div class="mobile-drawer hidden" id="mobileDrawer"><a href="#live">Match centre</a><a href="#commentary-section">Commentary</a><a href="#predictions">Predictor</a><a href="#leaderboard">Leaderboard</a><a href="#chat-section">Fan stands</a></div></header>
+<main class="shell" id="live">
+<div class="eyebrow-row"><span class="eyebrow"><i></i> THE MATCHDAY EDITION</span><span class="date-label" id="todayLabel">MATCH CENTRE</span></div>
+<section class="match-hero">
+<div class="hero-topline"><div><span class="kicker">INTERNATIONAL · T20</span><h1 id="matchTitle">India vs Australia</h1><p class="match-subtitle">A contest of nerve, timing and momentum.</p></div><div class="match-status"><span class="status-dot"></span><span id="matchStatusBadge">DEMO MATCH</span><small id="matchStatus">Match preview</small><small class="hidden" id="matchId"></small><small class="hidden" id="matchCount">1</small></div></div>
+<div class="scoreboard-main">
+<div class="team-block team-block-left" id="teamABlock"><div class="team-crest crest-a" id="teamACrest">IND</div><div><strong id="teamAName">India</strong><small id="teamARole">Batting</small></div></div>
+<div class="score-readout"><div class="score-digits"><strong class="mono" id="score">0/0</strong><span class="overs-badge mono" id="overs">0.0 OV</span></div><div class="rate-strip"><span>CRR <b class="mono" id="runRate">0.00</b></span><span class="dot-sep">·</span><span>PROJECTED <b class="mono" id="projectedScore">—</b></span></div></div>
+<div class="team-block team-block-right" id="teamBBlock"><div><strong id="teamBName">Australia</strong><small id="teamBRole">Bowling</small></div><div class="team-crest crest-b" id="teamBCrest">AUS</div></div>
+</div>
+<div class="score-meta"><div class="over-panel"><span class="kicker">THIS OVER</span><div class="over-balls" id="thisOverStrip"><span class="ball-chip muted">•</span></div></div><div class="metric-grid"><div class="metric-cell"><span>BOUNDARIES</span><strong class="mono" id="boundaries">0 <em>×4</em> · 0 <em>×6</em></strong></div><div class="metric-cell"><span>WICKETS</span><strong class="mono" id="wicketCount">0</strong></div><div class="metric-cell"><span>EXTRAS</span><strong class="mono" id="extrasCount">0</strong></div><div class="metric-cell"><span>LAST BALL</span><strong class="mono" id="lastBall">—</strong></div></div></div>
+<div class="latest-action"><span class="kicker">LATEST ACTION</span><p id="lastBallNote">The stage is set. First delivery yet to come.</p></div>
+</section>
+<section class="momentum-section"><div class="section-heading"><div><span class="kicker">READ THE RHYTHM</span><h2>Innings momentum</h2></div><span class="mono subtle" id="momentumSummary">0 overs</span></div><div class="momentum-chart" id="momentumChart" role="img" aria-label="Runs scored per over"><div class="momentum-empty">The momentum graph will build as the innings unfolds.</div></div><div class="momentum-legend"><span><i class="legend-swatch swatch-normal"></i> Runs per over</span><span><i class="legend-swatch swatch-big"></i> 11+ run over</span><span><i class="legend-swatch swatch-wicket"></i> Wicket</span></div></section>
+<section class="workspace-grid" id="commentary-section"><div class="primary-column">
+<section class="surface-card feed-card"><div class="card-header"><div><span class="kicker">BALL BY BALL</span><h2>From the middle</h2></div><div class="tab-group" role="tablist" aria-label="Match centre view"><button class="tab-btn active" id="tabCommentary" role="tab" aria-selected="true" aria-controls="panelCommentary" type="button">Commentary</button><button class="tab-btn" id="tabScorecard" role="tab" aria-selected="false" aria-controls="panelScorecard" type="button">Scorecard</button></div></div><div class="feed-controls"><div class="filter-pills" id="ballFilters"><button class="filter-pill active" data-filter="all" type="button">All</button><button class="filter-pill" data-filter="boundary" type="button">Boundaries</button><button class="filter-pill" data-filter="wicket" type="button">Wickets</button></div><span class="subtle mono" id="feedState">Match preview</span></div><div id="panelCommentary" role="tabpanel"><div class="ball-feed" id="ballFeed"><div class="empty-state"><span class="empty-glyph">◎</span><strong>Waiting for the first delivery</strong><p>Every ball, every turning point, in one clean feed.</p></div></div></div><div id="panelScorecard" class="hidden" role="tabpanel"><div class="scorecard-innings-tabs" id="scorecardInningsTabs"></div><div class="scorecard-tables" id="scorecardTables"><div class="empty-state"><strong>No innings data yet</strong><p>Batting and bowling figures appear as the match progresses.</p></div></div></div></section>
+<section class="surface-card ask-card"><div class="card-header"><div><span class="kicker">MATCH INTELLIGENCE</span><h2>Ask the match</h2></div><span class="badge-emerald">AI INSIGHT</span></div><p class="card-lead">Get a quick read on the numbers, the players and the state of play.</p><div class="quick-prompts"><button class="prompt-chip" type="button" data-question="Who is the top scorer?">Top scorer?</button><button class="prompt-chip" type="button" data-question="What is the current score?">Current score?</button><button class="prompt-chip" type="button" data-question="What is the current run rate?">Run rate?</button><button class="prompt-chip" type="button" data-question="What happened on the latest ball?">Latest ball?</button></div><form id="askForm" class="ask-form"><label class="sr-only" for="askInput">Ask a question about the match</label><input id="askInput" maxlength="500" placeholder="Ask anything about this match…" autocomplete="off"><button class="btn btn-primary" type="submit" id="askSubmit">Ask</button></form><div class="ask-answer" id="askAnswer" role="status" aria-live="polite">Pick a prompt or ask your own question.</div></section>
+</div><aside class="rail-column">
+<section class="surface-card predictor-card" id="predictions"><div class="card-header"><div><span class="kicker">FAN PREDICTIONS</span><h2>Call the over</h2></div><span class="badge-gold mono">+10 PTS</span></div><p class="card-lead" id="predictorPrompt">How many runs will be scored in the upcoming over?</p><div class="predictor-target"><div><span>INNINGS</span><strong class="mono" id="predictionInnings">1</strong></div><div><span>NEXT OVER</span><strong class="mono" id="nextOver">1</strong></div><div><span>SCORING</span><strong class="mono">10 / 3</strong></div></div><div class="prediction-options" role="radiogroup" aria-label="Predicted runs in next over"><button class="prediction-option" data-bucket="0-5" type="button" role="radio" aria-checked="false"><strong class="mono">0–5</strong><small>Tight spell</small></button><button class="prediction-option" data-bucket="6-10" type="button" role="radio" aria-checked="false"><strong class="mono">6–10</strong><small>Steady over</small></button><button class="prediction-option" data-bucket="11+" type="button" role="radio" aria-checked="false"><strong class="mono">11+</strong><small>Big over</small></button></div><button class="btn btn-primary btn-block" id="submitPrediction" type="button" disabled>Lock prediction</button><div class="prediction-feedback" id="predictionFeedback" role="status" aria-live="polite">Sign in to lock your prediction.</div><div class="my-picks hidden" id="myPicksWrap"><span class="kicker">YOUR PICKS</span><div class="my-picks-list" id="myPicksList"></div></div></section>
+<section class="surface-card leaderboard-card" id="leaderboard"><div class="card-header"><div><span class="kicker">THE CROWD</span><h2>Leaderboard</h2></div><button class="btn btn-ghost-sm" id="refreshLeaderboard" type="button">Refresh ↻</button></div><div class="leaderboard-list" id="leaderboardList"><div class="empty-mini">The leaderboard comes alive with fan predictions.</div></div></section>
+<section class="surface-card chat-card" id="chat-section"><div class="card-header"><div><span class="kicker">FAN STANDS</span><h2>Match conversation</h2></div><span class="live-chat-pill"><i></i> MODERATED</span></div><div class="chat-messages" id="chatMessages" aria-live="polite"><div class="empty-mini">The stands are open. Join the conversation.</div></div><form class="chat-form" id="chatForm"><label class="sr-only" for="chatInput">Send a message to fan chat</label><input id="chatInput" maxlength="500" placeholder="Write a message…" autocomplete="off"><button class="btn btn-primary" type="submit" id="chatSubmit">Send</button></form></section>
+</aside></section>
+<footer class="site-footer"><div class="footer-brand"><strong>KRIKBUZZ / LIVE</strong><span>For the love of every ball.</span></div><div class="footer-meta"><span class="mono">THE GAME, IN REAL TIME.</span><span class="hidden" id="connection"></span><span class="hidden" id="apiFootnote"></span></div></footer>
+</main>
+<div class="hidden" id="setupBanner"><span id="setupBannerTitle"></span><span id="setupBannerText"></span></div>
+<dialog id="authDialog" class="modal" aria-labelledby="authTitle"><div class="modal-head"><span class="kicker">PAVILION PASS</span><button class="modal-close-btn" id="closeAuthDialog" type="button" aria-label="Close sign in dialog">×</button></div><div class="modal-body"><h2 id="authTitle">Sign in</h2><p id="authDescription">Enter the stands to predict upcoming overs, earn points and chat live.</p><form id="authForm" class="stack-form"><label id="nameField" class="hidden"><span>Display name</span><input id="authName" maxlength="80" autocomplete="name" placeholder="Your fan name"></label><label><span>Email address</span><input id="authEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label><label><span>Password</span><input id="authPassword" type="password" required minlength="8" maxlength="128" autocomplete="current-password" placeholder="At least 8 characters"></label><button class="btn btn-primary btn-block" type="submit" id="authSubmit">Sign in</button></form><div class="form-error" id="authError" role="alert"></div><button class="link-btn modal-switch" id="toggleAuth" type="button">New here? Create a fan account</button></div></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="./app.js"></script><script>(()=>{const intro=document.getElementById('matchIntro');if(!intro)return;let done=false;const finish=()=>{if(done)return;done=true;intro.classList.add('intro-exit');document.body.classList.remove('preloading');setTimeout(()=>intro.remove(),850)};window.addEventListener('load',()=>setTimeout(finish,2600),{once:true});setTimeout(finish,4800);if(matchMedia('(prefers-reduced-motion: reduce)').matches)setTimeout(finish,350)})();</script>
+</body></html>
