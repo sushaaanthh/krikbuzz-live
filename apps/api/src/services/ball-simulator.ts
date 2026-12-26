@@ -49,9 +49,12 @@ async function deliver(state: SimulationState) {
   if (!isWide && !isNoBall) {
     state.legalBalls += 1;
     if (state.legalBalls === 6) {
-      await scoreCompletedOver('demo', state.innings, ball.overNumber);
+      const completedOver = ball.overNumber;
       state.legalBalls = 0;
       state.overNumber += 1;
+      void scoreCompletedOver('demo', state.innings, completedOver).catch((error) => {
+        console.error('[predictions] Over scoring failed:', error instanceof Error ? error.message : error);
+      });
     }
   }
   if (state.overNumber > 20 || state.wickets >= 10) {
