@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build",
-  "installCommand": "npm ci && npm run db:generate",
+  "installCommand": "npm ci --include=dev && npm run db:generate",
   "outputDirectory": "web",
   "cleanUrls": true,
   "headers": [
