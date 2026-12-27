@@ -19,10 +19,11 @@ async function startServer(): Promise<void> {
     console.warn(`[db] Initial database connection check failed: ${message}`);
   }
 
-  server = app.listen(env.PORT, () => {
+  const listeningServer = app.listen(env.PORT, () => {
     console.log(`[api] Krikbuzz Live API listening on http://localhost:${env.PORT}`);
   });
-  webSocketHub = attachWebSocketHub(server);
+  server = listeningServer;
+  webSocketHub = attachWebSocketHub(listeningServer);
 
   try {
     await startBallSimulator();
