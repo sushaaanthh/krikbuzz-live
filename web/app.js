@@ -534,10 +534,28 @@
       if (pollInFlight || !navigator.onLine) return;
       pollInFlight = true;
       try {
-        const data = await api(`/api/matches/${encodeURIComponent(state.matchId)}/balls?since=${state.seq}`);
+        const cursor = Math.max(0, state.seq - 1);
+        const data = await api(`/api/matches/${encodeURIComponent(state.matchId)}/balls?since=${cursor}`);
         const incoming = Array.isArray(data.balls) ? data.balls : [];
-        for (const ball of incoming) appendBall(ball);
-        if (incoming.length) await updateScorecard();
+        let changed = false;
+        for (const ball of incoming) {
+          if (ball.seq > state.seq) {
+            appendBall(ball);
+            changed = true;
+          } else {
+            const existing = state.balls.find((item) => item.seq === ball.seq);
+            if (existing && ball.commentary && existing.commentary !== ball.commentary) {
+              existing.commentary = ball.commentary;
+              changed = true;
+            }
+          }
+        }
+        if (changed) {
+          renderBallFeed();
+          const latest = state.balls[state.balls.length - 1];
+          if (latest) applyLatestBallReadout(latest);
+          await updateScorecard();
+        }
         setConnection(true, 'Live');
         showFeedNotice(false);
         $('feedState').textContent = incoming.length
