@@ -37,6 +37,8 @@
     lockedPicks: [],
     ws: null,
     retryTimer: null,
+    pollTimer: null,
+    chatPollTimer: null,
     retryDelayMs: 4000,
     match: null,
   };
@@ -516,66 +518,58 @@
     }
   }
 
+  let pollInFlight = false;
+  let chatPollInFlight = false;
+
   function connectSocket() {
     if (!state.api) return;
-    window.clearTimeout(state.retryTimer);
-    state.retryTimer = null;
+    window.clearInterval(state.pollTimer);
+    window.clearInterval(state.chatPollTimer);
     if (state.ws) {
-      const previous = state.ws;
-      previous.onclose = null;
-      previous.onerror = null;
-      previous.close(1000, 'Switching match stream');
+      try { state.ws.close(1000, 'Switching to serverless live updates'); } catch {}
+      state.ws = null;
     }
 
-    const scheme = state.api.startsWith('https:') ? 'wss:' : 'ws:';
-    const base = state.api.replace(/^https?:/, scheme);
-    const ws = new WebSocket(`${base}/ws?matchId=${encodeURIComponent(state.matchId)}&since=${state.seq}`);
-    state.ws = ws;
-
-    ws.onopen = () => {
-      if (state.ws !== ws) return;
-      state.retryDelayMs = 4000;
-      setConnection(true, 'Live');
-      showFeedNotice(false);
-      $('feedState').textContent = 'Live broadcast stream';
-    };
-
-    ws.onmessage = (event) => {
-      if (state.ws !== ws) return;
-      let message;
+    const poll = async () => {
+      if (pollInFlight || !navigator.onLine) return;
+      pollInFlight = true;
       try {
-        message = JSON.parse(event.data);
-      } catch {
-        return;
+        const data = await api(`/api/matches/${encodeURIComponent(state.matchId)}/balls?since=${state.seq}`);
+        const incoming = Array.isArray(data.balls) ? data.balls : [];
+        for (const ball of incoming) appendBall(ball);
+        if (incoming.length) await updateScorecard();
+        setConnection(true, 'Live');
+        showFeedNotice(false);
+        $('feedState').textContent = incoming.length
+          ? 'Live · updated just now'
+          : (state.balls.length ? `${state.balls.length} deliveries · live` : 'Waiting for live feed');
+      } catch (error) {
+        setConnection(false, 'Reconnecting');
+        $('feedState').textContent = 'Reconnecting to live feed';
+        showFeedNotice(true, 'Live match feed is reconnecting', 'We are retrying automatically.');
+      } finally {
+        pollInFlight = false;
       }
-      if (message.type === 'ball') appendBall(message.ball);
-      if (message.type === 'commentary') {
-        const target = state.balls.find((b) => b.seq === message.seq);
-        if (target) {
-          target.commentary = message.commentary;
-          renderBallFeed();
-          if (state.balls[state.balls.length - 1]?.seq === message.seq) {
-            applyLatestBallReadout(target);
-          }
-        }
-      }
-      if (message.type === 'chat') appendChat(message.chat);
     };
 
-    ws.onclose = () => {
-      if (state.ws !== ws) return;
-      setConnection(false, 'Reconnecting');
-      window.clearTimeout(state.retryTimer);
-      const delay = state.retryDelayMs;
-      state.retryDelayMs = Math.min(30000, state.retryDelayMs * 2);
-      state.retryTimer = window.setTimeout(() => {
-        if (state.ws === ws && state.api) connectSocket();
-      }, delay);
+    const pollChat = async () => {
+      if (chatPollInFlight || !navigator.onLine) return;
+      chatPollInFlight = true;
+      try {
+        const data = await api(`/api/matches/${encodeURIComponent(state.matchId)}/chat`);
+        const messages = Array.isArray(data.messages) ? data.messages : [];
+        for (const message of messages) appendChat(message);
+      } catch {} finally {
+        chatPollInFlight = false;
+      }
     };
 
-    ws.onerror = () => {
-      if (state.ws === ws) ws.close();
-    };
+    void poll();
+    void pollChat();
+    state.pollTimer = window.setInterval(poll, 3000);
+    state.chatPollTimer = window.setInterval(pollChat, 7000);
+    setConnection(true, 'Live');
+    $('feedState').textContent = 'Live · serverless sync';
   }
 
   function appendChat(message) {
@@ -986,7 +980,7 @@
   });
 
   window.setInterval(() => {
-    if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;
+    if (!state.api || !navigator.onLine) return;
     void updateScorecard();
   }, 15000);
 })();
