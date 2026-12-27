@@ -1,8 +1,8 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Request, Response } from 'express';
 import { checkDatabaseHealth } from '../../apps/api/src/db/prisma';
 import { env } from '../../apps/api/src/config/env';
 
-export default async function handler(_req: VercelRequest, res: VercelResponse) {
+export default async function handler(_req: Request, res: Response) {
   try {
     const dbHealth = await checkDatabaseHealth();
     return res.status(dbHealth.connected ? 200 : 503).json({
